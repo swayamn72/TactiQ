@@ -1,8 +1,67 @@
 # TactiQ simulator
 
-TactiQ runs a local scripted 5v5 round for a VALORANT coaching project.
-It uses an original two-site zone graph built around Ascent's mid-control and
-rotation decisions. All rounds are generated locally from a seed.
+TactiQ is a local VALORANT decision-coaching prototype. It simulates
+seeded 5v5 rounds on an original two-site map inspired by Ascent's Mid
+control and rotations. The review tool compares calls from synthetic
+starting states.
+
+## 3D sightline prototype
+
+```powershell
+py graybox.py
+py graybox.py --view
+```
+
+The original test section has a plaza, a raised walkway and a separate
+platform visible across the lane. The headless run compares clear, wall,
+and smoke cases using the same scripted route. The optional Tk window
+lets you step through each case with the arrow keys and switch cases
+without changing ticks.
+
+### Run and review an original 3D 5v5 round
+
+```powershell
+py tactiq.py --arena geometry --setup a-heavy --seed 7
+py tactiq.py --window --setup balanced --seed 7 --view attackers
+py round_review.py --interactive --rounds 200
+py round_review.py --practice --rounds 100
+py round_review.py --scenario-file examples/mid_round.json --interactive
+```
+
+The geometry arena interpolates movement along the original zone graph
+and uses finite rays between tokens. Walls and smoke block the ray.
+Visible contacts can end with both tokens surviving. The optional local
+viewer shows physical positions and can hide defenders the attackers
+haven't seen. The default `tactiq.py` command still selects the zone
+simulator for historical benchmark comparisons.
+
+The round-review demo compares five synthetic branches against the selected
+call. It uses matched hidden-state seeds and shows paired gains and losses.
+The scenario file describes a pre-plant state with public information. Omit
+eliminated attackers from `attackers`. Each sighting uses a defender ID,
+zone and age in ticks. A zero-age report constrains the sampled defender
+layouts. The optional `recorded_call` sets the default comparison.
+`recorded_outcome` and `source_note` add review context without changing
+the simulated state. Simulation results depend on those layout assumptions.
+The `examples/` folder includes Mid, B Entry, and late-round scenarios.
+Practice mode opens those three exercises with only the attacking team's
+starting information. After you pick a call, it shows a replay, what
+changed before commitment or planting, and results under three assumptions
+about unseen defenders.
+
+```powershell
+py round_review.py --scenario-file examples/mid_round.json --sensitivity --rounds 500
+py round_review.py --case mid --rounds 1000 --reference commit-b --json
+py round_review.py --scenario-file examples/mid_round.json --replay scout-a --json
+py round_review.py --case mid --rounds 500 --contact-rate 0.15 --holding-bonus 0.10
+py train_local.py --geometry-curriculum --steps 35000 --seed 7 --entropy-bonus 0.03 --eval-seed 91000000 --eval-rounds 900 --output tactiq-geometry-ppo.json
+py probe_costs.py --geometry --no-removals-control --origin Mid --clock 22
+py first_call_fit.py --ppo-checkpoint tactiq-geometry-ppo.json
+```
+
+The removal control is an offline counterfactual. It matches each probe's
+stopping tick, suppresses removals before commitment, and resets the random
+stream for the final call in each comparison arm.
 
 ## Run a round
 
@@ -97,6 +156,126 @@ rule on calibration seeds, then scores them on a separate set of seeds.
 `Instant info` is a counterfactual that gives the caller the refreshed sighting
 without spending the tick. Its gain over the fixed call measures the value of
 information. Comparing it with actual waiting isolates the cost of that tick.
+
+### Train on the diagnostic layouts
+
+This curriculum starts with fresh sightings so PPO can practice choosing a site
+after scouting. It then switches to stale sightings, where the policy has to
+choose whether to spend a tick for an update. Observations distinguish a site
+in view with no defenders sighted from a site the team hasn't checked.
+Rewards still come from round
+outcomes. Evaluation includes hidden layouts omitted from the main early-round
+training cases and reports which actions the policy chose at each deadline.
+
+```powershell
+py train_local.py --diagnostic-curriculum --steps 60000 --seed 7 --eval-seed 60000000 --eval-rounds 1200 --output tactiq-scouting-ppo.json
+py train_local.py --diagnostic-curriculum --load tactiq-scouting-ppo.json --eval-seed 60000000 --eval-rounds 1200 --replay-eval-seed 60000000
+```
+
+Use the stronger scouting layouts to test the same decision when a fresh
+sighting has more impact on the best call. The evaluation adds two defender
+layouts absent from training and uses a different set of clocks and sighting
+ages. The tight-deadline cases reuse the earlier layouts, where waiting can
+turn a plant into a timeout. All layouts start with three active attackers
+from the original five.
+
+```powershell
+py wait_diagnostic.py --strong-scouting --seed 71000000 --rounds 400
+py train_local.py --strong-scouting --steps 60000 --seed 11 --eval-seed 72000000 --eval-rounds 1200 --output tactiq-strong-scouting-ppo.json
+py train_local.py --strong-scouting --load tactiq-strong-scouting-ppo.json --eval-seed 72000000 --eval-rounds 1200 --replay-eval-seed 72000000
+```
+
+Seed 11 learned to scout when there was time and matched the scripted scout on
+this evaluation set. Seed 7 made the same decisions as the clock-only rule.
+
+To measure training-seed sensitivity, run the same seeds with and without an
+entropy bonus, which gives the policy an incentive to keep trying alternative
+actions. The sweep evaluates every run on the same separate seed batch and
+reports first calls and post-scout decisions alongside wins.
+
+```powershell
+py scouting_sweep.py
+```
+
+With training seeds 7, 11, 23, and 37 and evaluation seeds starting at
+73000000, the 0.03 bonus matched the scripted scout on all four runs.
+Without a bonus, three runs matched it and seed 7 matched the clock-only rule.
+
+### Evaluate new starting positions
+
+```powershell
+py generalization.py
+py generalization.py --load tactiq-strong-scouting-ppo.json
+```
+
+The first command trains an entropy-bonus policy on the existing curriculum.
+Both commands evaluate four new defender layouts at four starting zones and
+two clocks. The fixed and one-wait reference callers are selected on separate
+calibration seeds. The report also counts waits that open a view of a site and
+extra waits after the first tick. See [the handoff](HANDOFF.md) for project
+context and how to continue the experiment.
+
+Train with varied starting zones and symmetric A and B inputs, then run the
+frozen benchmark and a reserved suite using different layouts and clocks.
+
+```powershell
+py train_local.py --map-curriculum --steps 100000 --seed 7 --entropy-bonus 0.03 --eval-seed 76000000 --eval-rounds 600 --output tactiq-map-ppo.json
+py generalization.py --load tactiq-map-ppo.json
+py generalization.py --reserved --load tactiq-map-ppo.json
+```
+
+### Test site selection with broader defender layouts
+
+The shortest-route baseline uses the Spike carrier's location and the
+public map. The calibrated reference uses separate calibration seeds to
+select a call for each starting zone and clock. The fresh suite uses three
+layouts held out from both map curricula.
+
+```powershell
+py train_local.py --broad-layouts --steps 100000 --seed 7 --entropy-bonus 0.03 --eval-seed 78000000 --eval-rounds 600 --output tactiq-broad-ppo.json
+py generalization.py --fresh --load tactiq-broad-ppo.json
+py generalization.py --reserved --load tactiq-broad-ppo.json
+py generalization.py --load tactiq-broad-ppo.json
+```
+
+### Measure scouting on the move
+
+```powershell
+py probe_benchmark.py
+py probe_benchmark.py --solo
+py probe_benchmark.py --split
+```
+
+The scout orders move the team to A Entry or B Entry and return control when
+a teammate arrives or the round ends. The benchmark compares an immediate
+site call, scouting followed by a fixed call, and scouting followed by a
+call based on observed defenders. Both post-scout callers take the same
+route, so their difference measures the value of acting on the sighting.
+Call selection uses separate calibration and evaluation seeds.
+
+Solo scout orders advance one tick at a time. A non-carrier moves while the
+rest of the team holds. Sightings are shared immediately, including any
+sighting made on the tick the scout is eliminated. The solo benchmark
+hands control back on a contact en route, on arrival, on loss of the
+scout, or when the round ends. Its fixed and sighting-based callers stop
+scouting at the same point. The report also counts early calls and scout
+eliminations.
+
+The split orders send one player to scout while the others move toward the
+opposite entry. The fallback-only caller uses contacts and site views
+available to the rest of the team. The informed caller also uses the scout's
+reports. Both callers take the same route and stop scouting at the same point.
+
+```powershell
+py probe_costs.py
+py probe_costs.py --site B
+```
+
+The cost diagnostic compares a fixed site call made immediately, after a
+hold of exactly the probe's duration, and after the actual solo or split
+probe. Its clock-only control advances time without resolving contacts,
+since even a stationary hold can trigger contests. It reports paired
+pre-commit player counts, carrier travel remaining, and plant timeouts.
 
 ## Simulation rules
 

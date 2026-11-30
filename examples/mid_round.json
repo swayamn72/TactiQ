@@ -1,0 +1,14 @@
+{
+  "title": "Synthetic Mid decision",
+  "source_note": "Hand-authored practice situation",
+  "recorded_call": "commit-b",
+  "time_left": 18,
+  "attackers": {"A1": "Mid", "A2": "Mid", "A3": "West"},
+  "spike_carrier": "A1",
+  "smoke_charges": 1,
+  "defenders_alive": 4,
+  "last_seen": [
+    {"player": "D1", "zone": "A Site", "age_ticks": 5},
+    {"player": "D2", "zone": "Mid", "age_ticks": 3}
+  ]
+}

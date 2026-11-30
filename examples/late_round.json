@@ -1,0 +1,14 @@
+{
+  "title": "Synthetic late-round decision",
+  "source_note": "Practice scenario with an eight-tick plant deadline",
+  "recorded_call": "hold",
+  "time_left": 8,
+  "attackers": {"A1": "Mid", "A2": "Courtyard", "A3": "Mid"},
+  "spike_carrier": "A1",
+  "smoke_charges": 0,
+  "defenders_alive": 3,
+  "last_seen": [
+    {"player": "D1", "zone": "A Site", "age_ticks": 4},
+    {"player": "D5", "zone": "West", "age_ticks": 2}
+  ]
+}

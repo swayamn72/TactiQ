@@ -17,8 +17,11 @@ class Layout:
     name: str
     zones: tuple[str, ...]
 
-    def start(self, seed: int, clock: int, survivors: int) -> Round:
-        game = Scenario(clock, 6, ("balanced",)).start(seed)
+    def start(
+        self, seed: int, clock: int, survivors: int, sighting_age: int = 6,
+        entry: str = "A Entry",
+    ) -> Round:
+        game = Scenario(clock, sighting_age, ("balanced",), entry).start(seed)
         for player in game.attackers[survivors:]:
             player.alive = False
         for defender, zone in zip(game.defenders, self.zones):
@@ -31,6 +34,12 @@ LAYOUTS = (
     Layout("Balanced", ("A Site",) * 2 + ("B Site",) * 2 + ("Mid",)),
     Layout("B plus Mid", ("B Site",) * 3 + ("Mid",) * 2),
     Layout("B stack", ("A Site",) + ("B Site",) * 4),
+)
+STRONG_LAYOUTS = (
+    Layout("A and spawn", ("A Site",) * 3 + ("Defend Spawn",) * 2),
+    Layout("B and spawn", ("B Site",) * 3 + ("Defend Spawn",) * 2),
+    Layout("A and Mid", ("A Site",) * 3 + ("Mid", "Defend Spawn")),
+    Layout("B and Mid", ("B Site",) * 2 + ("Mid",) * 2 + ("Defend Spawn",)),
 )
 
 
@@ -71,9 +80,11 @@ def finish(game: Round, call: Call) -> Outcome:
     )
 
 
-def trials(first_seed: int, rounds: int, clock: int, survivors: int) -> Iterator[Trial]:
+def trials(
+    first_seed: int, rounds: int, clock: int, survivors: int, layouts: tuple[Layout, ...],
+) -> Iterator[Trial]:
     for seed in range(first_seed, first_seed + rounds):
-        for layout in LAYOUTS:
+        for layout in layouts:
             yield trial(layout, seed, clock, survivors)
 
 
@@ -92,11 +103,11 @@ def calibrate(samples: Iterable[Trial]) -> tuple[Call, dict[int, Call]]:
     return fixed, informed
 
 
-def report(clock: int, survivors: int, rounds: int, seed: int) -> None:
-    fixed, informed = calibrate(trials(seed, rounds, clock, survivors))
-    by_layout = {layout.name: Counter() for layout in LAYOUTS}
+def report(clock: int, survivors: int, rounds: int, seed: int, layouts: tuple[Layout, ...]) -> None:
+    fixed, informed = calibrate(trials(seed, rounds, clock, survivors, layouts))
+    by_layout = {layout.name: Counter() for layout in layouts}
     costs = Counter()
-    for sample in trials(seed + rounds, rounds, clock, survivors):
+    for sample in trials(seed + rounds, rounds, clock, survivors, layouts):
         call = informed.get(sample.sighting, fixed)
         row = by_layout[sample.layout]
         for site in SITES:
@@ -118,7 +129,7 @@ def report(clock: int, survivors: int, rounds: int, seed: int) -> None:
             f"{row['instant'] / rounds:>13.1%} {row['wait'] / rounds:>8.1%}"
         )
         overall.update(row)
-    total = rounds * len(LAYOUTS)
+    total = rounds * len(layouts)
     fixed_rate = overall[fixed.value] / total
     info_rate = overall["instant"] / total
     wait_rate = overall["wait"] / total
@@ -137,12 +148,16 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=400, help="seeds per layout in each split")
     parser.add_argument("--seed", type=int, default=50_000_000)
     parser.add_argument("--attackers", type=int, choices=(3, 4, 5), default=3)
+    parser.add_argument("--strong-scouting", action="store_true", help="use the high-signal layouts")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
     print(f"Calibration starts at seed {args.seed}, evaluation at {args.seed + args.rounds}.")
-    for clock in (16, 4):
-        report(clock, args.attackers, args.rounds, args.seed)
+    if args.strong_scouting:
+        report(17, args.attackers, args.rounds, args.seed, STRONG_LAYOUTS)
+    else:
+        report(16, args.attackers, args.rounds, args.seed, LAYOUTS)
+    report(4, args.attackers, args.rounds, args.seed, LAYOUTS)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from random import Random
 
 from scenarios import Scenario, committed_caller, first_call
-from tactiq import Call, Observation, Round
+from tactiq import SCOUT_SITES, SITE_ENTRIES, SOLO_SITES, Call, Observation, Round
 
 ACTIONS = (Call.A, Call.B, Call.HOLD)
 TRAIN_CASES = tuple(
@@ -29,8 +29,14 @@ def episode(seed: int, split: str) -> Round:
 
 
 def advance(game: Round, action: Call) -> Observation:
-    if action == Call.HOLD:
-        return game.step(Call.HOLD).attackers
+    if action == Call.HOLD or action in SOLO_SITES:
+        return game.step(action).attackers
+    if action in SCOUT_SITES:
+        entry = SITE_ENTRIES[SCOUT_SITES[action]]
+        obs = game.step(action).attackers
+        while game.winner is None and not any(zone == entry for _, zone in obs.teammates):
+            obs = game.step(action).attackers
+        return obs
     caller = committed_caller(action)
     obs = game.observe()
     while game.winner is None:
@@ -58,16 +64,20 @@ def evaluate(
     start: Callable[[int, str], Round] = episode,
 ) -> None:
     for name, policy in policies.items():
-        wins = 0
-        for seed in range(first_seed, first_seed + rounds):
-            game = start(seed, "eval")
-            waited = False
-            while game.winner is None:
-                call = policy(game.observe(), waited)
-                advance(game, call)
-                waited = waited or call == Call.HOLD
-            wins += game.winner == "Attackers"
+        wins = sum(
+            run_policy(start(seed, "eval"), policy) == "Attackers"
+            for seed in range(first_seed, first_seed + rounds)
+        )
         print(f"{name:<12} {wins:>4}/{rounds} ({wins / rounds:.1%})")
+
+
+def run_policy(game: Round, policy: Callable[[Observation, bool], Call]) -> str:
+    waited = False
+    while game.winner is None:
+        call = policy(game.observe(), waited)
+        advance(game, call)
+        waited = waited or call == Call.HOLD
+    return game.winner
 
 
 if __name__ == "__main__":

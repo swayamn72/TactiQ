@@ -3,11 +3,22 @@ from contextlib import redirect_stdout
 from dataclasses import replace
 from io import StringIO
 from random import Random
+from diagnostic_curriculum import (
+    diagnostic_episode, revealed_episode, scouting_script, strong_scouting_script,
+)
 from scenarios import SCENARIOS, first_call, run_scenario
 from training_cases import EVAL_CASES, TRAIN_CASES, advance, episode
 from train_local import FEATURE_COUNT, Policy, Transition, assign_advantages, optimize
+from scouting_sweep import clock_only, score
+from generalization import LAYOUTS as GENERALIZATION_LAYOUTS, evidence
+from map_curriculum import (
+    BROAD_LAYOUTS, FRESH_LAYOUTS, RESERVED_LAYOUTS, TRAIN_LAYOUTS, site_features,
+    start_map_round, travel_caller,
+)
+from probe_benchmark import fallback_signal, scout_until_report
+from probe_costs import trial as cost_trial
 from wait_cases import SETUPS as WAIT_SETUPS, WAIT_CASES, revealed_call
-from wait_diagnostic import LAYOUTS, trial
+from wait_diagnostic import LAYOUTS, STRONG_LAYOUTS, trial
 
 from tactiq import (
     DEFUSE_TICKS, PLANT_TICKS, ROUND_TICKS, SETUPS, SPIKE_TICKS,
@@ -16,6 +27,182 @@ from tactiq import (
 
 
 class SimulatorTests(unittest.TestCase):
+    def test_probe_cost_controls_keep_clock_and_site_matched(self):
+        layout = FRESH_LAYOUTS[0]
+        solo = cost_trial(layout, 7, "Mid", 22, Call.SOLO_B, Call.A)
+        split = cost_trial(layout, 7, "Mid", 22, Call.SPLIT_B, Call.A)
+        self.assertEqual(solo.ticks, split.ticks)
+        self.assertEqual(solo.immediate, split.immediate)
+        self.assertEqual(solo.hold, split.hold)
+        self.assertEqual(solo.clock_only, solo.hold)
+        self.assertEqual(solo.before_scout_commit.carrier_zone, "Mid")
+        self.assertEqual(split.before_scout_commit.carrier_zone, "A Entry")
+        self.assertEqual(
+            split.before_hold_commit.carrier_travel - split.before_scout_commit.carrier_travel,
+            split.ticks,
+        )
+
+    def test_split_scout_moves_carrier_toward_fallback_and_returns_both_views(self):
+        game = start_map_round(FRESH_LAYOUTS[0], 7, 22, "Mid", 7)
+        obs, early, lost = scout_until_report(game, Call.SPLIT_A, "Mid")
+        self.assertFalse(early or lost)
+        self.assertEqual(obs.scout_zone, "A Entry")
+        self.assertEqual(dict(obs.teammates)["A1"], "B Entry")
+        self.assertEqual(dict(obs.teammates)["A3"], "B Entry")
+        self.assertEqual(obs.visible_sites, ("A Site", "B Site"))
+        self.assertEqual(fallback_signal(obs)[0], (-1, 1))
+        self.assertTrue(all(report.zone == "A Site" for report in obs.scout_reports))
+        self.assertIsNone(game.planted_at)
+
+    def test_solo_scout_reports_before_arrival_and_team_can_commit(self):
+        game = start_map_round(RESERVED_LAYOUTS[0], 7, 22, "Mid", 7)
+        start = game.observe()
+        obs, early, lost = scout_until_report(game, Call.SOLO_A, "Mid")
+        self.assertTrue(early)
+        self.assertEqual(obs.scout, "A2")
+        self.assertEqual(obs.scout_zone, "Courtyard")
+        self.assertEqual(dict(obs.teammates)["A1"], "Mid")
+        self.assertEqual(dict(obs.teammates)["A3"], "Mid")
+        self.assertLess(obs.time_left, start.time_left)
+        self.assertTrue(obs.scout_reports)
+        self.assertTrue(all(report in obs.last_seen for report in obs.scout_reports))
+        self.assertIsNone(game.planted_at)
+        final = advance(game, Call.B)
+        self.assertIsNotNone(game.winner)
+        self.assertIsNone(final.scout)
+
+    def test_solo_scout_reports_survive_elimination_without_auto_replacement(self):
+        game = start_map_round(RESERVED_LAYOUTS[0], 0, 22, "Mid", 7)
+        obs, early, lost = scout_until_report(game, Call.SOLO_A, "Mid")
+        self.assertTrue(early and lost)
+        self.assertIsNone(dict(obs.teammates)[obs.scout])
+        next_obs = advance(game, Call.SOLO_B)
+        self.assertEqual(next_obs.scout, obs.scout)
+        self.assertTrue(all(report in next_obs.last_seen for report in obs.scout_reports))
+        self.assertEqual(dict(next_obs.teammates)["A3"], "Mid")
+
+    def test_solo_scout_can_change_destination_between_ticks(self):
+        game = start_map_round(FRESH_LAYOUTS[0], 7, 22, "Mid", 7)
+        first = advance(game, Call.SOLO_A)
+        for _ in range(4):
+            redirected = advance(game, Call.SOLO_B)
+        self.assertEqual(redirected.scout, first.scout)
+        self.assertEqual(redirected.scout_zone, "B Entry")
+        self.assertEqual(dict(redirected.teammates)["A1"], "Mid")
+
+    def test_scout_stops_at_entry_and_leaves_site_choice_open(self):
+        game = start_map_round(FRESH_LAYOUTS[0], 7, 22, "Mid", 7)
+        starting_time = game.observe().time_left
+        obs = advance(game, Call.SCOUT_A)
+        self.assertEqual(obs.visible_sites, ("A Site",))
+        self.assertEqual({zone for _, zone in obs.teammates if zone}, {"A Entry"})
+        self.assertLess(obs.time_left, starting_time)
+        self.assertIsNone(game.planted_at)
+        self.assertIsNone(game.winner)
+        advance(game, Call.B)
+        self.assertIsNotNone(game.winner)
+
+    def test_scout_respects_round_deadline(self):
+        game = start_map_round(FRESH_LAYOUTS[0], 7, 1, "Attack Spawn", 7)
+        obs = advance(game, Call.SCOUT_B)
+        self.assertEqual(game.reason, "round clock expired")
+        self.assertEqual(obs.visible_sites, ())
+
+    def test_broad_curriculum_excludes_all_three_evaluation_layout_sets(self):
+        seen = {tuple(sorted(layout.zones)) for layout in BROAD_LAYOUTS}
+        held_out = GENERALIZATION_LAYOUTS + RESERVED_LAYOUTS + FRESH_LAYOUTS
+        self.assertTrue(seen.isdisjoint(tuple(sorted(layout.zones)) for layout in held_out))
+
+    def test_site_selection_holdouts_can_start_with_identical_information(self):
+        observations = [
+            start_map_round(layout, 7, 15, "Mid", 7).observe()
+            for layout in RESERVED_LAYOUTS + FRESH_LAYOUTS
+        ]
+        self.assertTrue(all(obs == observations[0] for obs in observations))
+
+    def test_travel_caller_uses_spike_carriers_route(self):
+        for zone, call in (("A Entry", Call.A), ("B Entry", Call.B)):
+            game = start_map_round(FRESH_LAYOUTS[0], 7, 18, zone, 5)
+            self.assertEqual(travel_caller(game.observe(), False), call)
+
+    def test_map_features_treat_a_and_b_visibility_alike(self):
+        games = (
+            start_map_round(TRAIN_LAYOUTS[0], 7, 18, "A Entry", 6),
+            start_map_round(TRAIN_LAYOUTS[1], 7, 18, "B Entry", 6),
+        )
+        for index, game in enumerate(games):
+            start = site_features(game.observe())
+            after = site_features(advance(game, Call.HOLD))
+            site_offset = 3 + index * 12
+            other_offset = 3 + (1 - index) * 12
+            self.assertEqual(start[site_offset + 4:site_offset + 7], (1.0, 0.0, 1.0))
+            self.assertEqual(after[site_offset + 4:site_offset + 7], (1.0, 1.0, 0.0))
+            self.assertEqual(after[other_offset + 4:other_offset + 7], (0.0, 0.0, 0.0))
+
+    def test_map_training_layouts_exclude_both_test_suites(self):
+        layouts = {tuple(sorted(layout.zones)) for layout in TRAIN_LAYOUTS}
+        held_out = {tuple(sorted(layout.zones)) for layout in GENERALIZATION_LAYOUTS + RESERVED_LAYOUTS}
+        self.assertTrue(layouts.isdisjoint(held_out))
+
+    def test_generalization_distinguishes_empty_site_from_no_view(self):
+        layout = GENERALIZATION_LAYOUTS[3]
+        a_entry = layout.start(7, 18, 3, entry="A Entry")
+        west = layout.start(7, 18, 3, entry="West")
+        b_entry = layout.start(7, 18, 3, entry="B Entry")
+        self.assertEqual(evidence(advance(a_entry, Call.HOLD)), (0, -1))
+        self.assertEqual(evidence(advance(west, Call.HOLD)), (-1, -1))
+        self.assertEqual(evidence(advance(b_entry, Call.HOLD)), (-1, 4))
+
+    def test_entropy_bonus_keeps_alternatives_in_play(self):
+        inputs = (1.0,) + (0.0,) * (FEATURE_COUNT - 1)
+        policy = Policy([[1.0] + [0.0] * (FEATURE_COUNT - 1)] + [
+            [0.0] * FEATURE_COUNT for _ in range(2)
+        ], [0.0] * FEATURE_COUNT)
+        transition = Transition(inputs, 0, 1 / 3, 0, 0, True)
+        old = policy.probabilities(inputs)
+        optimize(policy, [transition], Random(7), entropy_bonus=0.03)
+        new = policy.probabilities(inputs)
+        self.assertLess(new[0], old[0])
+        self.assertGreater(new[1], old[1])
+
+    def test_scouting_sweep_reports_behavior_separately_from_wins(self):
+        fixed = score(clock_only, 73_000_000, 30)
+        scout = score(strong_scouting_script, 73_000_000, 30)
+        self.assertEqual(fixed.early_wait, 0)
+        self.assertGreater(scout.early, 0)
+        self.assertEqual(scout.early_wait, scout.early)
+        self.assertEqual(scout.late_wait, 0)
+        self.assertEqual(scout.correct_after_wait, scout.early_wait)
+
+    def test_stronger_scouting_layouts_reveal_two_different_calls(self):
+        games = [layout.start(7, 17, 3) for layout in STRONG_LAYOUTS]
+        self.assertTrue(all(game.observe() == games[0].observe() for game in games))
+        for game, expected in zip(games, (Call.A, Call.B, Call.A, Call.B)):
+            self.assertEqual(strong_scouting_script(game.observe(), False), Call.HOLD)
+            obs = advance(game, Call.HOLD)
+            self.assertIn("A Site", obs.visible_sites)
+            self.assertEqual(strong_scouting_script(obs, True), expected)
+
+    def test_diagnostic_curriculum_only_reveals_sightings_in_warmup(self):
+        for seed in range(20):
+            training = diagnostic_episode(seed, "train").observe()
+            evaluation = diagnostic_episode(seed, "eval").observe()
+            self.assertIn(training.time_left, (4, 17, 18, 20, 21))
+            self.assertIn(evaluation.time_left, (4, 16, 19))
+            self.assertTrue(all(evaluation.tick - s.tick in (5, 7) for s in evaluation.last_seen))
+            self.assertEqual(evaluation.visible_sites, ())
+        warm = revealed_episode(7, "train").observe()
+        self.assertIn("A Site", warm.visible_sites)
+        self.assertFalse(any(s.tick == warm.tick for s in warm.last_seen))
+
+    def test_diagnostic_scouting_script_changes_call_after_sighting(self):
+        a_stack, balanced = [layout.start(7, 16, 3) for layout in LAYOUTS[:2]]
+        for game, expected in ((a_stack, Call.A), (balanced, Call.B)):
+            self.assertEqual(scouting_script(game.observe(), False), Call.HOLD)
+            self.assertEqual(scouting_script(advance(game, Call.HOLD), True), expected)
+        late = LAYOUTS[1].start(7, 4, 3)
+        self.assertEqual(scouting_script(late.observe(), False), Call.A)
+
     def test_wait_diagnostic_layouts_share_the_same_initial_observation(self):
         observations = [layout.start(7, 16, 3).observe() for layout in LAYOUTS]
         self.assertTrue(all(obs == observations[0] for obs in observations))

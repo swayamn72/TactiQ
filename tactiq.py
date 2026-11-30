@@ -8,6 +8,9 @@ from heapq import heappop, heappush
 from random import Random
 from typing import Callable
 
+from arena import Arena, POSITIONS
+from graybox import Point, interpolate
+
 
 # Original zone graph. Edge weights are travel times in ticks.
 EDGES = (
@@ -19,6 +22,7 @@ EDGES = (
     ("Defend Spawn", "B Site", 3), ("A Entry", "A Site", 2),
     ("B Entry", "B Site", 2),
 )
+EDGE_TICKS = {frozenset((left, right)): duration for left, right, duration in EDGES}
 SITES = ("A Site", "B Site")
 ROUND_TICKS = 36
 SPIKE_TICKS = 14
@@ -66,6 +70,18 @@ class Call(str, Enum):
     REGROUP = "regroup"
     SMOKE_A = "smoke-a"
     SMOKE_B = "smoke-b"
+    SCOUT_A = "scout-a"
+    SCOUT_B = "scout-b"
+    SOLO_A = "solo-scout-a"
+    SOLO_B = "solo-scout-b"
+    SPLIT_A = "split-scout-a"
+    SPLIT_B = "split-scout-b"
+
+
+SCOUT_SITES = {Call.SCOUT_A: SITES[0], Call.SCOUT_B: SITES[1]}
+SOLO_ORDERS = {Call.SOLO_A: SITES[0], Call.SOLO_B: SITES[1]}
+SPLIT_FALLBACKS = {Call.SPLIT_A: SITES[1], Call.SPLIT_B: SITES[0]}
+SOLO_SITES = {**SOLO_ORDERS, Call.SPLIT_A: SITES[0], Call.SPLIT_B: SITES[1]}
 
 
 @dataclass(frozen=True)
@@ -84,6 +100,11 @@ class Observation:
     spike: str
     spike_ticks_left: int | None
     smoke_charges: int
+    visible_sites: tuple[str, ...] = ()
+    scout: str | None = None
+    scout_reports: tuple[Sighting, ...] = ()
+    scout_zone: str | None = None
+    teammate_points: tuple[tuple[str, Point], ...] = ()
 
 
 Caller = Callable[[Observation], Call]
@@ -109,6 +130,16 @@ class Player:
             self.zone = hop
             self.next_zone, self.progress = None, 0
 
+    def move_in_geometry(self, target: str, avoid: tuple[str, ...], hold: bool = False) -> None:
+        if hold:
+            return
+        if self.next_zone is not None and next_hop(self.zone, target, avoid)[0] != self.next_zone:
+            self.progress -= 1
+            if self.progress == 0:
+                self.next_zone = None
+            return
+        self.move(target, avoid)
+
 
 @dataclass(frozen=True)
 class Frame:
@@ -118,10 +149,32 @@ class Frame:
     events: tuple[str, ...]
     winner: str | None
     reason: str | None
+    geometry: "GeometryFrame | None" = None
+
+    def visible_defenders(self) -> set[str]:
+        return {s.player for s in self.attackers.last_seen if s.tick == self.attackers.tick}
+
+    def visible_positions(self, view: str) -> tuple[tuple[str, Point], ...]:
+        if self.geometry is None:
+            return ()
+        if view == "spectator":
+            return self.geometry.positions
+        seen = self.visible_defenders()
+        return tuple(
+            (name, point) for name, point in self.geometry.positions
+            if name.startswith("A") or name in seen
+        )
+
+
+@dataclass(frozen=True)
+class GeometryFrame:
+    positions: tuple[tuple[str, Point], ...]
+    contacts: tuple[tuple[str, str], ...]
+    smoke_site: str | None
 
 
 class Round:
-    def __init__(self, seed: int, setup: str):
+    def __init__(self, seed: int, setup: str, arena: Arena | None = None):
         self.rng = Random(seed)
         self.attackers = [Player(f"A{i}", "Attack Spawn") for i in range(1, 6)]
         self.defenders = [
@@ -129,6 +182,10 @@ class Round:
         ]
         self.tick = 0
         self.last_seen: dict[str, Sighting] = {}
+        self.visible_sites: tuple[str, ...] = ()
+        self.scout: Player | None = None
+        self.solo_active = False
+        self.scout_reports: tuple[Sighting, ...] = ()
         self.carrier: Player | None = self.attackers[0]
         self.spike_zone = "Attack Spawn"
         self.planted_at: int | None = None
@@ -140,6 +197,16 @@ class Round:
         self.smoke_until = 0
         self.winner: str | None = None
         self.reason: str | None = None
+        self.arena = arena
+        self.contacts: tuple[tuple[str, str], ...] = ()
+
+    @staticmethod
+    def point(player: Player) -> Point:
+        start = POSITIONS[player.zone]
+        if player.next_zone is None:
+            return start
+        duration = EDGE_TICKS[frozenset((player.zone, player.next_zone))]
+        return interpolate(start, POSITIONS[player.next_zone], player.progress / duration)
 
     @staticmethod
     def positions(players: list[Player]) -> tuple[tuple[str, str | None], ...]:
@@ -154,11 +221,24 @@ class Round:
         return Observation(
             self.tick, max(0, ROUND_TICKS - self.tick), self.positions(self.attackers),
             tuple(self.last_seen[name] for name in sorted(self.last_seen)),
-            spike, spike_ticks, self.smoke_charges,
+            spike, spike_ticks, self.smoke_charges, self.visible_sites,
+            self.scout.name if self.scout else None, self.scout_reports,
+            self.scout.zone if self.scout else None,
+            tuple((p.name, self.point(p)) for p in self.attackers if p.alive) if self.arena else (),
         )
 
     def frame(self, call: Call | None = None, events: tuple[str, ...] = ()) -> Frame:
-        return Frame(self.observe(), self.positions(self.defenders), call, events, self.winner, self.reason)
+        geometry = None
+        if self.arena is not None:
+            geometry = GeometryFrame(
+                tuple((player.name, self.point(player)) for player in self.attackers + self.defenders if player.alive),
+                self.contacts,
+                self.smoked_zone if self.tick < self.smoke_until else None,
+            )
+        return Frame(
+            self.observe(), self.positions(self.defenders), call, events,
+            self.winner, self.reason, geometry,
+        )
 
     def finish(self, winner: str, reason: str) -> None:
         self.winner, self.reason = winner, reason
@@ -168,10 +248,22 @@ class Round:
             raise RuntimeError("Round has ended")
         self.tick += 1
         events = []
+        previous = (
+            {p.name: self.point(p) for p in self.attackers + self.defenders if p.alive}
+            if self.arena is not None else {}
+        )
         site = {
             Call.A: SITES[0], Call.B: SITES[1],
             Call.SMOKE_A: SITES[0], Call.SMOKE_B: SITES[1],
         }.get(call)
+        solo = call in SOLO_SITES and self.planted_at is None
+        if solo and not self.solo_active:
+            self.scout = next((p for p in self.attackers if p.alive and p is not self.carrier), None)
+        elif not solo:
+            self.scout = None
+        self.solo_active = solo
+        scout_site = SCOUT_SITES.get(call) or SOLO_SITES.get(call)
+        fallback_site = SPLIT_FALLBACKS.get(call)
         if call in (Call.SMOKE_A, Call.SMOKE_B) and self.smoke_charges:
             self.smoke_charges -= 1
             self.smoked_zone, self.smoke_until = site, self.tick + 5
@@ -179,33 +271,100 @@ class Round:
         for player in self.attackers:
             if not player.alive:
                 continue
-            target = site or ("Mid" if call == Call.REGROUP else player.zone)
+            entry_site = scout_site if not solo or player is self.scout else fallback_site
+            entry_order = SITE_ENTRIES[entry_site] if entry_site else None
+            target = site or entry_order or ("Mid" if call == Call.REGROUP else player.zone)
             if self.planted_at is not None:
                 target = self.spike_zone if call != Call.HOLD else player.zone
             elif self.carrier is None and site:
                 target = self.spike_zone
-            avoid = approach_avoid(target) if self.planted_at is None and self.carrier else ()
-            player.move(target, avoid)
+            avoid = (
+                approach_avoid(entry_site or target)
+                if self.planted_at is None and (entry_site or self.carrier) else ()
+            )
+            if self.arena is None:
+                player.move(target, avoid)
+            else:
+                stationary_order = call == Call.HOLD or (
+                    solo and player is not self.scout and fallback_site is None
+                )
+                player.move_in_geometry(target, avoid, stationary_order)
         if self.planted_at is not None:
             defenders = [player for player in self.defenders if player.alive]
             staging = "Defend Spawn"
             self.retake_started |= all(player.zone in (staging, self.spike_zone) for player in defenders)
             for player in defenders:
                 if player.zone != self.spike_zone:
-                    player.move(self.spike_zone if self.retake_started else staging)
-        self.resolve_encounters(events)
+                    target = self.spike_zone if self.retake_started else staging
+                    if self.arena is None:
+                        player.move(target)
+                    else:
+                        player.move_in_geometry(target, ())
+        if self.arena is None:
+            self.resolve_encounters(events)
+        else:
+            self.resolve_geometry(events, previous)
         self.update_objective(events)
         return self.frame(call, tuple(events))
 
+    def resolve_geometry(self, events: list[str], previous: dict[str, Point]) -> None:
+        arena = self.arena
+        assert arena is not None
+        attackers = [player for player in self.attackers if player.alive]
+        defenders = [player for player in self.defenders if player.alive]
+        points = {p.name: self.point(p) for p in attackers + defenders}
+        section = arena.section(self.smoked_zone, self.smoke_until)
+        self.visible_sites = tuple(
+            site for site in SITES
+            if any(section.sightline(points[a.name], POSITIONS[site], self.tick) == "clear" for a in attackers)
+        )
+        pairs = [
+            (a, d) for a in attackers for d in defenders
+            if section.sightline(points[a.name], points[d.name], self.tick) == "clear"
+        ]
+        self.contacts = tuple((a.name, d.name) for a, d in pairs)
+        reports = {}
+        for attacker, defender in pairs:
+            sighting = Sighting(defender.name, defender.zone, self.tick)
+            self.last_seen[defender.name] = sighting
+            if attacker is self.scout:
+                reports[defender.name] = sighting
+        self.scout_reports = tuple(reports.values())
+        self.rng.shuffle(pairs)
+        engaged = set()
+        for attacker, defender in pairs:
+            if attacker.name in engaged or defender.name in engaged:
+                continue
+            engaged.update((attacker.name, defender.name))
+            removed = arena.contest(
+                self.rng, previous[attacker.name] != points[attacker.name],
+                previous[defender.name] != points[defender.name],
+            )
+            if removed is not None:
+                loser = attacker if removed == "attacker" else defender
+                loser.alive = False
+                events.append(f"{loser.name} eliminated in contact between {attacker.zone} and {defender.zone}")
+
     def resolve_encounters(self, events: list[str]) -> None:
         attacker_zones = {player.zone for player in self.attackers if player.alive}
+        self.visible_sites = tuple(
+            site for site, entry in SITE_ENTRIES.items()
+            if site in attacker_zones or entry in attacker_zones
+        )
+        reports = []
         for player in self.defenders:
             visible = (
                 player.zone in attacker_zones
                 or SITE_ENTRIES.get(player.zone) in attacker_zones
             )
             if player.alive and visible:
-                self.last_seen[player.name] = Sighting(player.name, player.zone, self.tick)
+                sighting = Sighting(player.name, player.zone, self.tick)
+                self.last_seen[player.name] = sighting
+                if self.scout and self.scout.alive and self.scout.zone in (
+                    player.zone, SITE_ENTRIES.get(player.zone)
+                ):
+                    reports.append(sighting)
+        self.scout_reports = tuple(reports)
         for zone in sorted(attacker_zones):
             attackers = [p for p in self.attackers if p.alive and p.zone == zone]
             defenders = [p for p in self.defenders if p.alive and p.zone == zone]
@@ -236,7 +395,7 @@ class Round:
                 self.spike_zone, self.carrier = self.carrier.zone, None
                 events.append(f"Spike dropped at {self.spike_zone}")
             if self.carrier is None:
-                self.carrier = next((p for p in attackers if p.zone == self.spike_zone), None)
+                self.carrier = next((p for p in attackers if self.at_zone(p, self.spike_zone)), None)
                 if self.carrier:
                     events.append(f"{self.carrier.name} recovered the Spike")
             if not attackers:
@@ -245,8 +404,8 @@ class Round:
                 self.finish("Attackers", "defenders eliminated")
             else:
                 planter = self.carrier
-                if planter and (planter.zone not in SITES or any(
-                    d.zone == planter.zone for d in defenders
+                if planter and (planter.zone not in SITES or not self.at_zone(planter, planter.zone) or any(
+                    self.at_zone(d, planter.zone) for d in defenders
                 )):
                     planter = None
                 if self.channel(planter, PLANT_TICKS):
@@ -260,20 +419,23 @@ class Round:
         if not defenders:
             self.finish("Attackers", "defenders eliminated")
             return
-        on_site = [p for p in defenders if p.zone == self.spike_zone]
+        on_site = [p for p in defenders if self.at_zone(p, self.spike_zone)]
         defuser = next((p for p in on_site if p.name == self.channeler), None)
         if defuser is None and on_site:
             defuser = on_site[0]
-        if any(p.zone == self.spike_zone for p in attackers):
+        if any(self.at_zone(p, self.spike_zone) for p in attackers):
             defuser = None
         if self.tick >= self.planted_at + SPIKE_TICKS:
             self.finish("Attackers", "Spike detonated")
         elif self.channel(defuser, DEFUSE_TICKS):
             self.finish("Defenders", "Spike defused")
 
+    def at_zone(self, player: Player, zone: str) -> bool:
+        return player.zone == zone and (self.arena is None or player.next_zone is None)
 
-def play(seed: int, setup: str, caller: Caller) -> list[Frame]:
-    return play_round(Round(seed, setup), caller)
+
+def play(seed: int, setup: str, caller: Caller, arena: Arena | None = None) -> list[Frame]:
+    return play_round(Round(seed, setup, arena), caller)
 
 
 def play_round(game: Round, caller: Caller) -> list[Frame]:
@@ -297,7 +459,7 @@ def scripted_caller(strategy: str) -> Caller:
     return choose
 
 
-def benchmark(first_seed: int, rounds: int, setup: str | None) -> None:
+def benchmark(first_seed: int, rounds: int, setup: str | None, arena: Arena | None = None) -> None:
     print(f"Seeds {first_seed} through {first_seed + rounds - 1}, inclusive")
     print(f"{'Setup':<10} {'Caller':<9} {'Atk wins':>8} {'Plants':>7} {'Avg ticks':>10}")
     for defense in (setup,) if setup else SETUPS:
@@ -305,7 +467,7 @@ def benchmark(first_seed: int, rounds: int, setup: str | None) -> None:
             caller = scripted_caller(strategy)
             wins = plants = ticks = 0
             for seed in range(first_seed, first_seed + rounds):
-                frames = play(seed, defense, caller)
+                frames = play(seed, defense, caller, arena)
                 wins += frames[-1].winner == "Attackers"
                 plants += frames[-1].attackers.spike_ticks_left is not None
                 ticks += frames[-1].attackers.tick
@@ -330,6 +492,10 @@ def display(frame: Frame, view: str) -> None:
     else:
         sightings = ", ".join(f"{s.player} {s.zone} (tick {s.tick})" for s in obs.last_seen)
         print(f"  Last seen: {sightings or 'none'}")
+        print("  Sites in view: " + (", ".join(obs.visible_sites) or "none"))
+        if obs.scout:
+            reports = ", ".join(f"{s.player} at {s.zone}" for s in obs.scout_reports)
+            print(f"  Scout {obs.scout}: {reports or 'no contacts this tick'}")
     if frame.winner:
         print(f"{frame.winner} win: {frame.reason}")
 
@@ -341,14 +507,37 @@ def main() -> None:
     parser.add_argument("--call", choices=STRATEGIES, default="reactive")
     parser.add_argument("--view", choices=("spectator", "attackers"), default="spectator")
     parser.add_argument("--benchmark", type=int, metavar="ROUNDS", help="rounds per caller and setup")
+    parser.add_argument("--arena", choices=("zones", "geometry"), default="zones")
+    parser.add_argument("--window", action="store_true", help="open a 3D replay of one round")
+    parser.add_argument("--contact-rate", type=float, help="probability a matched 3D contact removes a token")
+    parser.add_argument("--holding-bonus", type=float, help="odds adjustment for a stationary token in 3D")
     args = parser.parse_args()
+    arena = Arena() if args.arena == "geometry" or args.window else None
+    if args.contact_rate is not None or args.holding_bonus is not None:
+        if arena is None:
+            parser.error("--contact-rate and --holding-bonus require the geometry arena")
+        try:
+            arena = Arena(
+                contact_probability=args.contact_rate if args.contact_rate is not None else arena.contact_probability,
+                holding_advantage=args.holding_bonus if args.holding_bonus is not None else arena.holding_advantage,
+            )
+        except ValueError as error:
+            parser.error(str(error))
     if args.benchmark is not None:
+        if args.window:
+            parser.error("--window requires a single round")
         if args.benchmark < 1:
             parser.error("--benchmark must be at least 1")
-        benchmark(args.seed, args.benchmark, args.setup)
+        benchmark(args.seed, args.benchmark, args.setup, arena)
         return
-    for frame in play(args.seed, args.setup or "balanced", scripted_caller(args.call)):
-        display(frame, args.view)
+    frames = play(args.seed, args.setup or "balanced", scripted_caller(args.call), arena)
+    if args.window:
+        from arena_view import show
+
+        show(frames, args.view)
+    else:
+        for frame in frames:
+            display(frame, args.view)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,14 @@
+{
+  "title": "Synthetic B Entry decision",
+  "source_note": "Practice scenario with a current B-site sighting",
+  "recorded_call": "commit-b",
+  "time_left": 14,
+  "attackers": {"A1": "B Entry", "A2": "B Entry", "A4": "East"},
+  "spike_carrier": "A1",
+  "smoke_charges": 1,
+  "defenders_alive": 4,
+  "last_seen": [
+    {"player": "D2", "zone": "B Site", "age_ticks": 0},
+    {"player": "D4", "zone": "A Site", "age_ticks": 7}
+  ]
+}
