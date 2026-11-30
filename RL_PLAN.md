@@ -195,6 +195,47 @@ new named sets, leaving `v2` as approved. Tune on fresh seed ranges and
 confirm once on an untouched range. Any restated gate is recorded here as
 a revision made after this failure.
 
+**2026-11-30, diagnostic round (stopping rule reached).** The probe gained
+`--fakes` (walk toward one entry for 4 ticks, then commit to the other site),
+`--attackers` (survivors at the start; the curriculum uses 3) and a log of
+when rotations fire. Tuning seeds: calibration 98,000,000 and evaluation
+99,000,000, 8,000 + 8,000 training-distribution starts each.
+
+| Rule set, attackers | Blind | Obs table | Layout only | In-sample bound | Hindsight | Obs gain (SE) | Fakes (A-then-B / B-then-A) | Rotation fired |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1, 3 | 22.7% | 23.7% | 25.9% | 35.5% | 52.8% | +1.1 (0.5) | 8.1% / 8.8% | n/a |
+| v1, 5 | 40.9% | 42.9% | 45.6% | 55.4% | 72.4% | +2.1 (0.5) | 19.2% / 20.4% | n/a |
+| crossfire, 3 | 16.0% | 15.2% | 17.2% | 26.0% | 40.4% | -0.8 (0.4) | 6.6% / 6.1% | n/a |
+| crossfire, 5 | 45.7% | 46.4% | 46.8% | 58.6% | 75.3% | +0.6 (0.5) | 24.5% / 25.4% | n/a |
+| rotations, 3 | 14.9% | 17.3% | 17.3% | 27.1% | 41.0% | +2.4 (0.4) | 8.6% / 7.1% | 90-97% |
+| rotations, 5 | 29.0% | 32.8% | 33.2% | 44.4% | 62.5% | +3.8 (0.5) | 18.3% / 16.8% | 90-98% |
+| v2, 3 | 11.4% | 12.0% | 12.2% | 21.2% | 32.9% | +0.6 (0.4) | 7.3% / 5.4% | 88-96% |
+| v2, 5 | 37.7% | 39.1% | 39.1% | 51.5% | 69.4% | +1.4 (0.5) | 27.0% / 23.5% | 89-98% |
+
+Findings:
+- Rotations fire in about 95% of rounds under every call, including hold,
+  about 3.5 ticks after the start (5 to 7.5 for fakes). Vision has no range
+  or facing limit, so defenders see two attackers almost immediately and
+  rotate toward the site nearest the attackers' start. The attacker's call
+  does not cause the rotation, so a fake has nothing to exploit. This is
+  why rotations raise the observation gain (where you stand decides where
+  defenders go) but not the layout value.
+- Fakes lose to every direct call: the walk costs too much clock.
+- Five attackers restore base rates without changing the conclusion. No
+  set reaches +5 pp layout-only over blind. The closest is v1 with five
+  attackers at +4.7 pp.
+- Crossfire with three attackers lowers the observation gain below zero.
+
+Decision: stop parameter tuning per the stopping rule. The defaults approved
+for v2 do not create fake or timing leverage. A redesign is a simulation
+design choice for the user. Candidates, in recommended order:
+1. Trigger rotations only on attackers seen **at a site entry or on a site**
+   (not anywhere on the map), so the attackers' route causes the rotation.
+2. Give sightlines a range limit (for example 10 units) so presence has to be
+   shown deliberately.
+3. Make the default curriculum start with five attackers.
+Phase 2 can proceed on v1 meanwhile; it does not depend on v2.
+
 ### Phase 2: normal-form game, exact Nash and exploitability
 
 Goal: a clean game-theory result on top of the matched-branch machinery.
@@ -312,7 +353,7 @@ environment steps, or the write-up explains why not.
 | Phase | Status | Notes |
 |---|---|---|
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
-| 1 Environment v2 | In progress | Rule sets built (`rules.py`); first gate run failed, see Phase 1 results log |
+| 1 Environment v2 | Paused | Rule sets built; gate failed twice; rotation trigger redesign awaits the user, see Phase 1 results log |
 | 2 Matrix game | Not started | Can prototype on v1 for plumbing |
 | 3 Belief caller | Not started | |
 | 4 CRN policy gradient | Not started | |
