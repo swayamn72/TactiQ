@@ -22,7 +22,7 @@ named arena rule sets (`v1` unchanged and pinned by `test_rules.py`). The
 first v2 gate run failed: attacker win rates fell to 11 to 16% and layout
 value stayed near 1 pp. See the Phase 1 results log in RL_PLAN.md.
 A follow-up showed rotations fire in about 95% of rounds regardless of the
-call (vision is unlimited), so fakes cannot work; tuning stopped and a
+call, likely because vision is unlimited, so fakes cannot work; tuning stopped and a
 trigger redesign awaits the user. `matrix_game.py` (Phase 2) solves the
 v1 layout-versus-call game exactly: value about 44%, but the balanced
 "Sites and spawn" layout nearly dominates, so the attacker's equilibrium
@@ -349,9 +349,9 @@ earlier push attempt from the agent was blocked by restrictions on `.git`
 writes and the network proxy. The user completed the initial Git setup from
 PowerShell. Run `git status --short --branch` before any commit or push to
 distinguish the tracked baseline from subsequent local experiments.
-At the simulation acceptance handoff, `main` tracks `origin/main`.
-The 3D arena and practice interface are in the tracked baseline. The
-final audit, report, and scenario fixes are local working-tree changes.
-The suite passed 65 tests at the simulation handoff and 69 after
-`test_value_of_information.py` was added, with `py -B -m unittest -q`.
-The RL plan, probe and its test are also uncommitted local files.
+`main` tracks `origin/main`. As of 2026-11-30 everything is committed
+and pushed: the simulation audit, playtest flow and report, the RL plan,
+the value-of-information probe, the rule sets and the matrix game. The
+user authorized periodic commits and pushes for the RL work stream.
+The suite passed 65 tests at the simulation handoff and has 78 now, with
+`py -B -m unittest -q`.

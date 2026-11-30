@@ -157,11 +157,12 @@ Acceptance:
   any training.
 - The 1,800-round audit in `simulation_audit.py` passes under v2.
 
-Planned interface (the `--rules` flag does not exist yet):
+`value_of_information.py --rules` exists. `simulation_audit.py --rules` is
+still planned, so the "audit passes under v2" item has not been run.
 
 ```powershell
 py -B value_of_information.py --rules v2 --split train --rounds 20000
-py -B simulation_audit.py --rules v2 --rounds 200 --full-rounds 200
+py -B simulation_audit.py --rules v2 --rounds 200 --full-rounds 200   # planned
 ```
 
 ### Phase 1 results log
@@ -214,9 +215,9 @@ when rotations fire. Tuning seeds: calibration 98,000,000 and evaluation
 
 Findings:
 - Rotations fire in about 95% of rounds under every call, including hold,
-  about 3.5 ticks after the start (5 to 7.5 for fakes). Vision has no range
-  or facing limit, so defenders see two attackers almost immediately and
-  rotate toward the site nearest the attackers' start. The attacker's call
+  about 3.5 ticks after the start (5 to 7.5 for fakes). Defenders see two attackers almost immediately and
+  rotate toward the site nearest the attackers' start (likely because vision has
+  no range or facing limit; not isolated experimentally). The attacker's call
   does not cause the rotation, so a fake has nothing to exploit. This is
   why rotations raise the observation gain (where you stand decides where
   defenders go) but not the layout value.
@@ -260,11 +261,11 @@ exploitability curves reach below 1 pp; equilibrium strategies are stable
 across two disjoint seed batches (check with the same sign-test style used
 in SIMULATION_REPORT).
 
-Planned interface (`matrix_game.py` does not exist yet):
+Implemented; see the Phase 2 results log for findings.
 
 ```powershell
-py -B matrix_game.py --rules v2 --layouts broad --rounds 2000 --json
-& C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --solver lp --plot
+py -B matrix_game.py --rules v2 --rounds 2000 --json matrix-game-v2.json
+& C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --rounds 2000 --replicate-seed 103000000 --plot matrix-game.png
 ```
 
 ### Phase 2 results log

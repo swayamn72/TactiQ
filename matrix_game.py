@@ -7,8 +7,8 @@ this is a genuine simultaneous-move zero-sum game. All cells use the same
 seeds (common random numbers).
 
 The script solves the game with regret matching (RM+), fictitious play and a
-double-oracle loop (PSRO with exact best responses), all in pure Python. With
-scipy installed, `--lp` adds an exact linear-programming solution as a check.
+double-oracle loop (PSRO with exact best responses), all in pure Python. When
+scipy imports, an exact linear-programming solution is added as a check.
 Exploitability (NashConv) is the total amount both players could gain by
 switching to a best response; it is zero at an equilibrium.
 """
