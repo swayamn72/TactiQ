@@ -17,13 +17,16 @@ shortest-route script. The earlier strong-scouting result shows sequential
 information can matter more in other setups. The proposed next step is
 environment v2 (numbers-aware contests and reactive defenders) gated by
 that probe, then an exact matrix-game Nash baseline and a belief-state
-caller. The v2 rules need the user's approval before they are built.
+caller. The user approved the v2 defaults; `rules.py` implements them as
+named arena rule sets (`v1` unchanged and pinned by `test_rules.py`). The
+first v2 gate run failed: attacker win rates fell to 11 to 16% and layout
+value stayed near 1 pp. See the Phase 1 results log in RL_PLAN.md.
 
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
 matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
 (3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
 tests dependency-free, and ask the user before installing packages.
-The suite now has 69 tests, all passing under both interpreters.
+The suite now has 75 tests, all passing under both interpreters.
 
 ```powershell
 py -B value_of_information.py --split eval --rounds 6000

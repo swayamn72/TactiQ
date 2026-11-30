@@ -164,6 +164,37 @@ py -B value_of_information.py --rules v2 --split train --rounds 20000
 py -B simulation_audit.py --rules v2 --rounds 200 --full-rounds 200
 ```
 
+### Phase 1 results log
+
+**2026-11-30, first gate run (failed).** The user approved the defaults
+(crossfire +0.10 per extra teammate with a clear line, capped at 0.20;
+rotation after two attackers are seen, two-tick delay, one anchor per
+site). `rules.py` implements them as named sets on the geometry arena.
+`v1` stays the default and `test_rules.py` pins its outcomes to commit
+72e0681. Probe: `py -B value_of_information.py --rules <set> --split train --rounds 20000`
+(calibration seeds from 96,000,000, evaluation from 97,000,000).
+
+| Rule set | Best fixed | Observation table | Layout only | Obs + layout | In-sample bound | Hindsight | Obs gain (SE) | Layout gain over obs (SE) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1 | 23.1% | 23.9% | 26.5% | 26.1% | 31.9% | 50.1% | +0.8 (0.3) | +2.3 (0.3) |
+| crossfire | 15.8% | 16.2% | 17.1% | 16.9% | 22.2% | 38.0% | +0.4 (0.2) | +0.7 (0.2) |
+| rotations | 14.6% | 17.1% | 17.3% | 18.1% | 23.2% | 37.5% | +2.5 (0.3) | +1.0 (0.2) |
+| v2 | 11.4% | 12.0% | 12.0% | 13.0% | 17.6% | 28.6% | +0.6 (0.2) | +1.0 (0.2) |
+
+Reading: both mechanics mainly made the game harder for attackers. The
+broad curriculum starts three attackers against five defenders, and
+crossfire rewards the larger group. With the base rate this low the
+absolute-pp gate is not comparable across sets. Rotations did triple the
+observation gain, the first sign that attacker observations matter.
+The probe's branches also cannot express a fake (show at one site, then
+hit the other), which is what rotations are meant to reward.
+
+Next (one round, then stop tuning): add fake-then-hit branches, log when
+rotations fire, and calibrate each set to a matched blind win rate with
+new named sets, leaving `v2` as approved. Tune on fresh seed ranges and
+confirm once on an untouched range. Any restated gate is recorded here as
+a revision made after this failure.
+
 ### Phase 2: normal-form game, exact Nash and exploitability
 
 Goal: a clean game-theory result on top of the matched-branch machinery.
@@ -281,7 +312,7 @@ environment steps, or the write-up explains why not.
 | Phase | Status | Notes |
 |---|---|---|
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
-| 1 Environment v2 | Not started | Next step; awaiting user approval of the v2 rules |
+| 1 Environment v2 | In progress | Rule sets built (`rules.py`); first gate run failed, see Phase 1 results log |
 | 2 Matrix game | Not started | Can prototype on v1 for plumbing |
 | 3 Belief caller | Not started | |
 | 4 CRN policy gradient | Not started | |
