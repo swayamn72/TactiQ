@@ -39,8 +39,9 @@ The round-review demo compares five synthetic branches against the selected
 call. It uses matched hidden-state seeds and shows paired gains and losses.
 The scenario file describes a pre-plant state with public information. Omit
 eliminated attackers from `attackers`. Each sighting uses a defender ID,
-zone and age in ticks. A zero-age report constrains the sampled defender
-layouts. The optional `recorded_call` sets the default comparison.
+zone and age in ticks. A zero-age site report fixes the recorded occupants
+there for the toy snapshot. Use `checked_sites` to record a currently
+checked site with zero contacts. The optional `recorded_call` sets the default comparison.
 `recorded_outcome` and `source_note` add review context without changing
 the simulated state. Simulation results depend on those layout assumptions.
 The `examples/` folder includes Mid, B Entry, and late-round scenarios.
@@ -48,6 +49,45 @@ Practice mode opens those three exercises with only the attacking team's
 starting information. After you pick a call, it shows a replay, what
 changed before commitment or planting, and results under three assumptions
 about unseen defenders.
+
+See the [simulation completion report](SIMULATION_REPORT.md) for the
+acceptance checks, sensitivity sweep, and remaining model limits.
+
+## Reinforcement learning roadmap
+
+The [RL plan](RL_PLAN.md) explains why learned callers have only tied the
+scripts so far and lays out the next phases: richer defender dynamics, an
+exact matrix-game equilibrium with exploitability curves, a belief-state
+caller, and a seed-matched policy gradient. Measure the decision headroom
+in the current simulator with:
+
+```powershell
+py -B value_of_information.py --split train --rounds 20000
+```
+
+### Run a local playtest
+
+```powershell
+py round_review.py --playtest --rounds 100
+py playtest_summary.py --demo
+py playtest_summary.py path-to-first-export.json path-to-second-export.json
+```
+
+Start a new window for each participant. Ask them to complete the three
+situations and export their responses at the end. The window collects an
+initial call and reason before revealing the replay, then a final call,
+reason, and optional note about what felt unclear or unrealistic. It uses
+a random session ID and exports JSON locally on request.
+The walkthrough shows which words a person supplies and which outcomes
+the simulator computes, using example answers written for the demo.
+The summary command groups real exports by session and puts the two
+explanations side by side for manual review.
+
+Review each before-and-after pair for a specific decision factor such as
+the clock, a fresh sighting, or route risk. Record whether that factor was
+already present, appeared after the review, or stayed unclear. Group repeated
+confusion separately from changed calls. A player who keeps the same call
+can still gain a clearer explanation.
 
 ```powershell
 py round_review.py --scenario-file examples/mid_round.json --sensitivity --rounds 500

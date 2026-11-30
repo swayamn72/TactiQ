@@ -1,6 +1,41 @@
 # TactiQ project handoff
 
+## Latest: RL direction (2026-11-30)
+
+The user wants TactiQ to become a substantial RL project. The working plan,
+ranked ideas, phase acceptance metrics and a status table are in
+[RL_PLAN.md](RL_PLAN.md). Read it before starting RL work and update its
+status table when a phase changes.
+
+Key finding: `value_of_information.py` fits tabular first-call policies on
+calibration seeds and scores them on separate seeds. On the geometry broad
+curriculum, perfect knowledge of the hidden layout is worth roughly 2 to
+3.5 pp out of sample (an in-sample upper bound of about 9 pp), while
+per-seed hindsight wins about 50%. Encounter randomness dominates the first
+call, which explains why the geometry PPO and first-call fit tied the
+shortest-route script. The earlier strong-scouting result shows sequential
+information can matter more in other setups. The proposed next step is
+environment v2 (numbers-aware contests and reactive defenders) gated by
+that probe, then an exact matrix-game Nash baseline and a belief-state
+caller. The v2 rules need the user's approval before they are built.
+
+Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
+matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
+(3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
+tests dependency-free, and ask the user before installing packages.
+The suite now has 69 tests, all passing under both interpreters.
+
+```powershell
+py -B value_of_information.py --split eval --rounds 6000
+py -B value_of_information.py --split train --rounds 20000
+```
+
 ## Current direction
+
+The simulation MVP passed its software acceptance audit. See
+[SIMULATION_REPORT.md](SIMULATION_REPORT.md) for the 1,800 full rounds,
+54,000 practice branches, and sensitivity results. The next stage is
+player and real-match validation.
 
 The user pointed out that agents should be able to see and contest players
 across zones, then asked for 3D. They agreed to an original geometry test
@@ -64,8 +99,18 @@ the first new contact, the final site and the plant or round end. The
 results show whether top calls change under different assumptions about
 unseen defenders.
 
-The next product check is whether a VALORANT player can explain why they
-would keep or change their call after using the practice mode. Player
+The local playtest flow is ready at `py round_review.py --playtest --rounds 100`.
+It captures a call and explanation before the replay, then a revised or
+unchanged call, a reason, and optional friction feedback. Participants
+export their three responses as JSON under a randomly generated session ID.
+All three flows and the export were exercised with synthetic responses.
+Run `py playtest_summary.py --demo` for a walkthrough of which words a
+person supplies and how they are exported. Pass actual export paths to
+`playtest_summary.py` to compare reasons by participant session. The demo
+record is excluded from that summary.
+
+The next product check is whether real VALORANT players can explain why
+they would keep or change their call after using the practice mode. Player
 feedback and hand-annotated VODs remain future milestones. Keep unseen
 opponents and eventual outcomes out of the decision input. Use the
 scripted synthetic comparison as the reference until a learned policy
@@ -110,6 +155,8 @@ interruption and plans to cross-check at the end.
 | [scouting_sweep.py](scouting_sweep.py) | Matched training-seed comparison for the entropy bonus |
 | [generalization.py](generalization.py) | Held-out starting-zone and defender-layout evaluation |
 | [test_tactiq.py](test_tactiq.py) | Simulator and local training regression tests |
+| [value_of_information.py](value_of_information.py) | Calibrated blind, observation and layout-oracle first-call headroom (RL Phase 0 gate) |
+| [RL_PLAN.md](RL_PLAN.md) | RL roadmap, ranked ideas, acceptance metrics and status |
 
 Run commands from the repository root in PowerShell. The dependency-free
 path uses the installed Python launcher. The optional library installation
@@ -291,8 +338,9 @@ earlier push attempt from the agent was blocked by restrictions on `.git`
 writes and the network proxy. The user completed the initial Git setup from
 PowerShell. Run `git status --short --branch` before any commit or push to
 distinguish the tracked baseline from subsequent local experiments.
-At handoff, `main` tracks `origin/main`, and the current 3D arena,
-review UI, examples, and training experiments are present in the local
-working tree as modified or untracked files. Continue from this workspace
-to see those changes. The current suite passed 58 tests with
-`py -B -m unittest -q`.
+At the simulation acceptance handoff, `main` tracks `origin/main`.
+The 3D arena and practice interface are in the tracked baseline. The
+final audit, report, and scenario fixes are local working-tree changes.
+The suite passed 65 tests at the simulation handoff and 69 after
+`test_value_of_information.py` was added, with `py -B -m unittest -q`.
+The RL plan, probe and its test are also uncommitted local files.

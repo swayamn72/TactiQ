@@ -1,0 +1,288 @@
+# TactiQ reinforcement learning plan
+
+Written 2026-11-30 at the hand-over from the simulation MVP. This is the
+working plan for turning TactiQ into a research-grade RL project. Read
+[HANDOFF.md](HANDOFF.md) for the history and [SIMULATION_REPORT.md](SIMULATION_REPORT.md)
+for the accepted simulator. Update the status table at the end of this file
+whenever a phase starts, finishes, or changes direction.
+
+## 1. Diagnosis: why PPO keeps tying the scripts
+
+The geometry PPO and first-call fit on the broad curriculum matched, never
+beat, the shortest-route script. The value-of-information probe explains
+why for that setting: a single first call followed by the scripted review
+follow-ups. It plays each start under all five review calls with the same
+seed, fits tabular callers on calibration seeds and scores them on separate
+evaluation seeds. The in-sample oracle is scored on its own calibration
+seeds and is an upper bound inflated by selection.
+
+| Split (calibration + evaluation starts) | Best fixed call | Observation table | Layout only | Observation + layout | In-sample oracle (upper bound) | Per-seed hindsight |
+|---|---:|---:|---:|---:|---:|---:|
+| `eval` (6,000 + 6,000; 3 layouts) | 18.6% (hold) | 17.3% | 17.8% | 19.0% | 21.1% | 45.8% |
+| `train` (20,000 + 20,000; 10 layouts) | 23.1% (hold) | 23.9% | 26.5% | 26.1% | 31.9% | 50.1% |
+
+- Conditioning the first call on everything the attacker can see gains
+  +0.8 pp (SE 0.3) on the training distribution and loses 1.3 pp (SE 0.5)
+  on the evaluation distribution. Picking a per-cell best call overfits
+  when true differences are this small.
+- Perfect knowledge of the hidden defender layout is worth roughly
+  **2 to 3.5 pp out of sample** on the training distribution (layout-only
+  table +3.4 pp over blind; observation + layout +2.3 pp, SE 0.3, over the
+  observation table) and at most about 0.4 pp on the evaluation
+  distribution. The in-sample bound caps it at about 9 pp and 2.5 pp.
+  The observation + layout cells average only 22 calibration starts on
+  `train`, so that column is a lower bound.
+- Choosing the best call in hindsight for each seed would win roughly half
+  of all rounds. Almost all of that gap is encounter randomness that no
+  first call can control.
+
+Scope: this is a first-call measurement on the geometry broad curriculum.
+Sequential information can matter more elsewhere. On the earlier
+strong-scouting curriculum, waiting for a sighting won 36.9% against
+28.2% for the best fixed call, and PPO matched that scout (HANDOFF,
+"Results leading to the current experiment").
+
+In this setting the environment, not the algorithm, is the bottleneck.
+Defenders never move before the plant, contests are independent 25% coin
+flips, and the first call explains little of the outcome. A stronger
+learner has little to find. Reproduce with:
+
+```powershell
+py -B value_of_information.py --split eval --rounds 6000
+py -B value_of_information.py --split train --rounds 20000
+```
+
+Treat these two numbers as the **Phase 0 gate** for every environment
+change: no new dynamics go to PPO until the probe shows decision-relevant
+structure (see the acceptance metrics in Phase 1).
+
+## 2. Headline research question
+
+> Can a learned in-game leader beat scripted and equilibrium baselines
+> when defenders hide their setup **and adapt to what they see**, and can
+> we measure how exploitable each caller is?
+
+This framing produces a defensible result even if PPO only ties: each
+phase below compares learning against an exactly computable reference
+(a Nash equilibrium, a Bayes posterior, or a seed-matched oracle).
+
+## 3. Ranked ideas
+
+| Rank | Idea | Why it is interesting | Exact reference | Cost |
+|---:|---|---|---|---|
+| 1 | **Environment v2 with adaptive defenders** | Creates real information value and timing trade-offs. Prerequisite for everything else. | VoI probe | Medium |
+| 2 | **Normal-form Nash + PSRO / fictitious play** | Defender picks a layout, attacker picks a call. Payoffs come from the existing matched-branch machinery. Solve exactly, then show learners converge and plot exploitability. | LP equilibrium | Low to medium |
+| 3 | **Belief-state caller (POMDP)** | Finite layout pool means the exact Bayes posterior is computable. Compare a memory-based PPO caller, a belief-feature PPO caller, QMDP and POMCP. | Bayes filter, layout oracle | Medium |
+| 4 | **Common-random-numbers policy gradient** | The seeded simulator can replay any state under every action. Use `R(seed, a) - mean_b R(seed, b)` as a low-variance advantage. Measure sample efficiency against GAE. Few RL environments allow this. | Same-seed branches | Low |
+| 5 | **Two-sided extensive-form self-play** | Learn defender rotations and attacker calls together, with a league or PSRO over policies. Report exploitability via trained best responses. | Phase 2 matrix as a sanity check | High |
+| 6 | **Adversarial environment design (PAIRED / ACCEL)** | A layout generator proposes defender setups that maximize the attacker's regret. Directly hardens the caller against the "unseen layout" failures seen at B Entry. | Fixed held-out suites | Medium |
+| 7 | **Per-player MAPPO with a centralized critic** | Who peeks, who trades, when to drop the Spike. Most "game-like" but needs v2 micro rules. | Team-level caller | High |
+| 8 | **Coaching integration** | "How exploitable was your call?" Explanations from equilibrium and belief, not raw win rates. Offline RL from annotated VODs later. | Practice mode | Medium |
+
+Recommended portfolio core: **1 → 2 → 3 → 4**, then 5 or 6 depending on
+results. Ideas 7 and 8 are stretch goals.
+
+## 4. Tooling facts
+
+- `py` is Python 3.14.0 with **numpy 2.3.3** and no scipy, matplotlib,
+  gymnasium or torch. Earlier notes said numpy was unavailable; that is
+  no longer true.
+- `C:\Users\swaya\anaconda3\python.exe` is Python 3.14.6 with numpy 2.5.4,
+  **scipy 1.18.1** and **matplotlib 3.11.2**. The full suite passes there too.
+  Torch is not installed in either interpreter.
+- Plan numpy-first. Keep the simulator and its tests dependency-free so
+  `py -B -m unittest -q` keeps working. Put numpy-only learners in new
+  modules and skip their tests when numpy is missing. Use scipy only for
+  the LP in Phase 2, with a pure-numpy fallback (fictitious play or regret
+  matching converges to the same value for small matrices).
+- Ask the user before installing anything. `pip` previously failed through
+  a proxy.
+- Simulation is cheap: all five review branches of one geometry start take
+  about 3 ms, so 20,000 paired starts run in about a minute.
+
+## 5. Implementation plan
+
+Each phase lists new files, acceptance metrics and a reproduction command.
+Keep v1 dynamics as the default and gate every change behind a flag or a
+`Rules` dataclass so existing benchmarks remain reproducible.
+
+### Phase 0: value-of-information gate (done)
+
+- `value_of_information.py`, `test_value_of_information.py`.
+- Output: blind, observation-table and layout-oracle win rates fit on
+  calibration seeds and scored on evaluation seeds, with paired standard
+  errors.
+
+### Phase 1: environment v2 with decision-relevant structure
+
+Goal: make the first call and mid-round reads matter, without making the
+game trivial.
+
+**Needs the user's approval first.** These are simulation design decisions
+(contest odds, rotation rules, defender interface), which the user drives.
+Confirm or adjust items 2 to 4 before building them.
+
+1. **`rules.py`** — a frozen `Rules` dataclass carried by `Round`
+   (`Rules.v1()` reproduces today's numbers exactly; add a regression test
+   comparing seeded outcomes of v1 against the current code).
+2. **Numbers-aware contests.** Replace the independent per-pair coin with
+   odds that depend on how many teammates have a clear sightline to the
+   same opponent (crossfire and trades). Expose `contact_probability`,
+   `crossfire_bonus`, `holding_advantage`. Lower per-contact variance is a
+   knob, not a goal: aim for hindsight minus best-fixed-call below 20 pp.
+3. **Reactive defenders.** A scripted defender controller with parameters
+   `rotate_delay`, `rotate_threshold` and `anchor` per site. When a defender
+   or teammate sights at least `rotate_threshold` attackers, off-site
+   defenders rotate after `rotate_delay` ticks. Rotation creates the core
+   trade-off: showing presence at one site pulls defenders off the other
+   (fakes and lurks become meaningful).
+4. **Defender action interface.** `Round.step(call, defender_call=None)`
+   so a policy can later replace the script. Defender observations mirror
+   attacker observations (own team, last-seen attackers, Spike sound when
+   planted).
+5. **`env.py`** — a small Gym-style wrapper without the gymnasium
+   dependency: `reset(seed) -> obs`, `step(action) -> obs, reward, done, info`,
+   `legal_actions()`, `observation_vector()`, and `branch(action)` that
+   copies the round for same-seed counterfactuals. Both sides use it.
+
+Acceptance:
+- Every v1 benchmark command in HANDOFF reproduces its numbers with
+  `Rules.v1()`.
+- With v2 on the training distribution, the VoI probe shows observation
+  gain over blind of at least 3 pp and the **layout-only** table beating
+  blind by at least 5 pp out of sample, each with SE at most 0.7 pp. Use
+  the layout-only column because it has thousands of starts per cell; the
+  observation + layout column is too sparse to gate on unless every cell
+  has at least 200 calibration starts. If v2 fails, tune or redesign before
+  any training.
+- The 1,800-round audit in `simulation_audit.py` passes under v2.
+
+Planned interface (the `--rules` flag does not exist yet):
+
+```powershell
+py -B value_of_information.py --rules v2 --split train --rounds 20000
+py -B simulation_audit.py --rules v2 --rounds 200 --full-rounds 200
+```
+
+### Phase 2: normal-form game, exact Nash and exploitability
+
+Goal: a clean game-theory result on top of the matched-branch machinery.
+
+1. **`matrix_game.py`** — build `M[i, j]` = attacker win rate when the
+   defender plays layout `i` (from a pool of 10 to 30 layouts, including a
+   v2 rotation parameter) and the attacker plays strategy `j` (the five
+   review calls, optionally small scripts such as "solo scout A then commit
+   to the empty site"). Use common seeds across all cells; store the matrix
+   with seeds and standard errors as JSON.
+2. **Exact solution.** Solve the zero-sum game by LP (scipy `linprog`) with
+   a numpy fallback (regret matching to a small duality gap). Report game
+   value, both mixed strategies and the support.
+3. **Learning dynamics.** Fictitious play, regret matching and PSRO with an
+   exact best-response oracle. Plot exploitability versus iterations
+   (matplotlib in the Anaconda interpreter, or JSON plus a later chart).
+4. **Coaching hook.** For each practice scenario, report the minimax call
+   and how much a defender could exploit the player's chosen call.
+
+Acceptance: LP and iterative solvers agree to within 0.5 pp on game value;
+exploitability curves reach below 1 pp; equilibrium strategies are stable
+across two disjoint seed batches (check with the same sign-test style used
+in SIMULATION_REPORT).
+
+Planned interface (`matrix_game.py` does not exist yet):
+
+```powershell
+py -B matrix_game.py --rules v2 --layouts broad --rounds 2000 --json
+& C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --solver lp --plot
+```
+
+### Phase 3: belief-state caller
+
+Goal: show the value of reasoning about hidden defenders.
+
+1. **`belief.py`** — exact posterior over the finite layout pool given the
+   attacker's observation history. With static defenders the likelihood is
+   0 or 1 (consistency of sightings and checked sites, as in
+   `review_scenario.AnnotatedCase.hypotheses`). With v2 rotations, use a
+   particle filter that simulates defender scripts forward.
+2. **Callers to compare** on the same seeds:
+   - PPO with current features;
+   - PPO with belief features appended (posterior mass per site, expected
+     defenders per site);
+   - PPO with memory (stack the last k observations; numpy MLP);
+   - QMDP: `argmax_a sum_layout b(layout) Q_oracle(layout, a)` using the
+     Phase 0 oracle table;
+   - POMCP / determinized MCTS that samples layouts from the belief and
+     rolls out with the simulator.
+3. **Metric:** fraction of the gap between observation table and layout
+   oracle that each caller closes, with paired SEs.
+
+Acceptance: at least one learned caller beats the best scripted caller by
+a margin larger than twice its paired SE on a held-out layout suite.
+
+### Phase 4: common-random-numbers policy gradient
+
+Goal: a self-contained algorithmic contribution that uses the simulator's
+seeding.
+
+1. **`numpy_ppo.py`** — numpy MLP actor-critic (two hidden layers, Adam),
+   replacing the linear policy in `train_local.py`. Keep the linear version
+   for regression.
+2. **CRN advantage.** At sampled decision points, branch the round for every
+   legal action with the same seed and use the action's return minus the
+   mean branch return as the advantage (no critic needed at those points).
+   Mix with GAE elsewhere.
+3. **Experiment:** win rate versus environment steps (counting branch steps)
+   for GAE PPO, CRN PG and both, five training seeds each.
+
+Acceptance: CRN reaches the GAE plateau with at most half the counted
+environment steps, or the write-up explains why not.
+
+### Phase 5: two-sided self-play (choose 5 or 6 after Phase 3)
+
+- **5. Extensive-form self-play.** Train a defender policy (initial layout
+  plus rotation calls) against the attacker with PSRO: keep populations of
+  both sides, solve the meta-game with the Phase 2 solver, train best
+  responses with numpy PPO. Report exploitability of each population's
+  meta-strategy using freshly trained best responses.
+- **6. Adversarial environment design.** A layout generator proposes
+  layouts and v2 parameters to maximize regret (antagonist minus protagonist
+  win rate). Evaluate on the frozen and reserved suites already in
+  `generalization.py`, especially the B Entry failures.
+
+### Phase 6 and later (stretch)
+
+- Per-player MAPPO with a centralized critic once v2 has individual peeks,
+  trades and Spike drops.
+- Practice mode shows equilibrium and belief explanations instead of raw
+  win rates.
+- Offline RL or behaviour cloning from hand-annotated VOD moments, keeping
+  recorded outcomes out of the decision input (see HANDOFF).
+
+## 6. Brainstorm and risks
+
+- **Variance is the enemy.** Report paired differences on common seeds and
+  their SEs everywhere. Use the existing sign-test style for claims.
+- **Do not overfit the abstraction.** Win rates describe the simulated
+  rules, not VALORANT. Keep this caveat in every write-up.
+- **Equilibria can be degenerate.** If the matrix game has a pure-strategy
+  saddle point, add layouts or v2 rotation parameters until the equilibrium
+  is genuinely mixed. That is a check on whether v2 is interesting.
+- **Belief features can leak.** Build posteriors only from attacker
+  observations. Add a test that two hidden layouts with the same public
+  history yield the same belief, as the audit already does for briefings.
+- **Compute.** All phases are CPU-sized. Branch sampling in Phase 4
+  multiplies steps by the number of actions; count them honestly.
+- **Nice demos:** an exploitability curve, a belief heat map on the 3D
+  replay, and a practice-mode panel saying "your call is X pp exploitable;
+  the equilibrium mixes A 40% / scout B 60%".
+
+## 7. Status
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
+| 1 Environment v2 | Not started | Next step; awaiting user approval of the v2 rules |
+| 2 Matrix game | Not started | Can prototype on v1 for plumbing |
+| 3 Belief caller | Not started | |
+| 4 CRN policy gradient | Not started | |
+| 5 Self-play / design | Not started | |
