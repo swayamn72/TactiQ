@@ -156,6 +156,8 @@ class Report:
     observed_gain_se: float
     layout_gain: float
     layout_gain_se: float
+    layout_only_gain: float
+    layout_only_gain_se: float
     oracle_fallbacks: int
     rotations_fired: dict[str, float]
     rotation_ticks: dict[str, float]
@@ -196,6 +198,7 @@ def measure(
         picks["oracle"].append(start.wins[oracle_index])
     observed_gain, observed_se = paired(picks["observed"], picks["blind"])
     layout_gain, layout_se = paired(picks["oracle"], picks["observed"])
+    layout_only_gain, layout_only_se = paired(picks["layout"], picks["blind"])
     return Report(
         options.rules, options.attackers, options.arena().contact_probability, split,
         calibration_seed, evaluation_seed, rounds,
@@ -208,7 +211,7 @@ def measure(
         sum(picks["oracle"]) / rounds,
         in_sample,
         sum(any(start.wins) for start in evaluation) / rounds,
-        observed_gain, observed_se, layout_gain, layout_se, fallbacks,
+        observed_gain, observed_se, layout_gain, layout_se, layout_only_gain, layout_only_se, fallbacks,
         {name: log.fired.get(name, 0) / rounds for name in names},
         {name: log.delay_total[name] / log.fired[name] for name in log.fired},
     )
@@ -235,6 +238,7 @@ def display(report: Report) -> None:
         ))
     print(f"Observation gain over blind  {report.observed_gain:+.1%} (SE {report.observed_gain_se:.1%})")
     print(f"Layout gain over observation {report.layout_gain:+.1%} (SE {report.layout_gain_se:.1%})")
+    print(f"Layout-only gain over blind  {report.layout_only_gain:+.1%} (SE {report.layout_only_gain_se:.1%})")
 
 
 def main() -> None:
