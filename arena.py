@@ -40,6 +40,11 @@ class Arena:
     rotate_threshold: int = 0
     rotate_delay: int = 2
     site_anchors: int = 1
+    # "anywhere": any two sighted attackers trigger a rotation.
+    # "approach": only attackers sighted at a site entry or on a site count.
+    rotate_trigger: str = "anywhere"
+    # Maximum eye-to-eye distance for a sighting; None means unlimited (v1).
+    sight_range: float | None = None
 
     def __post_init__(self) -> None:
         if not 0 <= self.contact_probability <= 1:
@@ -50,6 +55,10 @@ class Arena:
             raise ValueError("crossfire bonus must be in [0, 0.25] and its cap in [0, 0.4]")
         if self.rotate_threshold < 0 or self.rotate_delay < 0 or not 0 <= self.site_anchors <= 3:
             raise ValueError("rotation threshold and delay must be non-negative and anchors in [0, 3]")
+        if self.rotate_trigger not in ("anywhere", "approach"):
+            raise ValueError("rotate trigger must be 'anywhere' or 'approach'")
+        if self.sight_range is not None and self.sight_range <= 0:
+            raise ValueError("sight range must be positive")
 
     @property
     def rotations(self) -> bool:
@@ -60,6 +69,13 @@ class Arena:
             return Section(self.walls)
         smoke = Smoke(eyes(SMOKE_POINTS[smoke_site]), 2.25, smoke_until - 5, smoke_until)
         return Section(self.walls, (smoke,))
+
+    def sees(self, section: Section, first: Point, second: Point, tick: int) -> bool:
+        if self.sight_range is not None:
+            distance = sum((a - b) ** 2 for a, b in zip(first, second)) ** 0.5
+            if distance > self.sight_range:
+                return False
+        return section.sightline(first, second, tick) == "clear"
 
     def contest(
         self, rng: Random, attacker_moved: bool, defender_moved: bool,

@@ -342,6 +342,12 @@ class Round:
 
     def alert_defenders(self, pairs: list[tuple[Player, Player]]) -> None:
         seen = {attacker.name: attacker.zone for attacker, _ in pairs}
+        if self.arena.rotate_trigger == "approach":
+            approach = set(SITES) | set(SITE_ENTRIES.values())
+            seen = {
+                attacker.name: attacker.zone for attacker, _ in pairs
+                if attacker.zone in approach or attacker.next_zone in approach
+            }
         if len(seen) < self.arena.rotate_threshold:
             return
         site = threatened_site(sorted(seen.values()))
@@ -357,11 +363,11 @@ class Round:
         section = arena.section(self.smoked_zone, self.smoke_until)
         self.visible_sites = tuple(
             site for site in SITES
-            if any(section.sightline(points[a.name], POSITIONS[site], self.tick) == "clear" for a in attackers)
+            if any(arena.sees(section, points[a.name], POSITIONS[site], self.tick) for a in attackers)
         )
         pairs = [
             (a, d) for a in attackers for d in defenders
-            if section.sightline(points[a.name], points[d.name], self.tick) == "clear"
+            if arena.sees(section, points[a.name], points[d.name], self.tick)
         ]
         self.contacts = tuple((a.name, d.name) for a, d in pairs)
         reports = {}

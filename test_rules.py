@@ -65,7 +65,27 @@ class RulesTests(unittest.TestCase):
 
     def test_unknown_rule_set_is_rejected(self):
         with self.assertRaises(ValueError):
-            arena_for("v3")
+            arena_for("v99")
+
+    def test_sight_range_blocks_distant_but_clear_lines(self):
+        unlimited, limited = RULES["v1"], RULES["approach-range"]
+        section = unlimited.section(None, 0)
+        mid, a_site, a_entry = (0.0, 0.0, 1.2), (-8.0, 8.0, 0.0), (-9.0, 0.0, 0.0)
+        self.assertTrue(unlimited.sees(section, mid, a_entry, 0))
+        self.assertTrue(limited.sees(section, mid, a_entry, 0))  # 9.1 units
+        self.assertTrue(unlimited.sees(section, mid, a_site, 0))  # 11.4 units, clear line
+        self.assertFalse(limited.sees(section, mid, a_site, 0))
+
+    def test_approach_trigger_ignores_attackers_away_from_sites(self):
+        game = Round(5, "balanced", arena_for("approach-rotations"))
+        far = [(game.attackers[0], game.defenders[0]), (game.attackers[1], game.defenders[0])]
+        for attacker in game.attackers:
+            attacker.zone = "Mid"
+        game.alert_defenders(far)
+        self.assertIsNone(game.rotation_site)
+        game.attackers[0].zone = game.attackers[1].zone = "B Entry"
+        game.alert_defenders(far)
+        self.assertEqual(game.rotation_site, "B Site")
 
 
 if __name__ == "__main__":

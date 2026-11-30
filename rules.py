@@ -10,6 +10,12 @@ RL_PLAN.md and approved by the user on 2026-11-30:
   defender except one anchor per site rotates toward the threatened site
   after a two-tick delay. A later sighting of the threshold near the other
   site retargets the rotation.
+
+The v2 gate failed because rotations fired from the starting positions in
+about 95% of rounds. The redesign sets, also approved by the user on
+2026-11-30, count only attackers seen at a site entry or on a site
+(`approach-rotations`), add a 10-unit sight range (`approach-range`), and
+combine both with crossfire (`v3`).
 """
 
 from dataclasses import replace
@@ -21,6 +27,14 @@ RULES = {
     "crossfire": Arena(crossfire_bonus=0.10, crossfire_cap=0.20),
     "rotations": Arena(rotate_threshold=2, rotate_delay=2, site_anchors=1),
     "v2": Arena(crossfire_bonus=0.10, crossfire_cap=0.20, rotate_threshold=2, rotate_delay=2, site_anchors=1),
+    "approach-rotations": Arena(rotate_threshold=2, rotate_delay=2, site_anchors=1, rotate_trigger="approach"),
+    "approach-range": Arena(
+        rotate_threshold=2, rotate_delay=2, site_anchors=1, rotate_trigger="approach", sight_range=10.0,
+    ),
+    "v3": Arena(
+        crossfire_bonus=0.10, crossfire_cap=0.20, rotate_threshold=2, rotate_delay=2, site_anchors=1,
+        rotate_trigger="approach", sight_range=10.0,
+    ),
 }
 
 
