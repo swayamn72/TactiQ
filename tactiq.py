@@ -37,6 +37,23 @@ STRATEGIES = ("A", "B", "reactive")
 SITE_ENTRIES = {"A Site": "A Entry", "B Site": "B Entry"}
 
 
+@cache
+def zone_distance(source: str, target: str) -> int:
+    ticks = 0
+    while source != target:
+        source, duration = next_hop(source, target)
+        ticks += duration
+    return ticks
+
+
+def threatened_site(zones: list[str]) -> str:
+    """Site nearest to the most sighted attackers; ties go to the nearer total distance, then A."""
+    votes = {site: 0 for site in SITES}
+    for zone in zones:
+        votes[min(SITES, key=lambda site: zone_distance(zone, site))] += 1
+    return max(SITES, key=lambda site: (votes[site], -sum(zone_distance(z, site) for z in zones), site == SITES[0]))
+
+
 def approach_avoid(target: str) -> tuple[str, ...]:
     if target in SITES:
         other_site = SITES[1] if target == SITES[0] else SITES[0]
@@ -199,6 +216,9 @@ class Round:
         self.reason: str | None = None
         self.arena = arena
         self.contacts: tuple[tuple[str, str], ...] = ()
+        # Rules v2 defender rotation state. Unused under v1.
+        self.rotation_site: str | None = None
+        self.rotate_at: int | None = None
 
     @staticmethod
     def point(player: Player) -> Point:
@@ -289,6 +309,8 @@ class Round:
                     solo and player is not self.scout and fallback_site is None
                 )
                 player.move_in_geometry(target, avoid, stationary_order)
+        if self.planted_at is None and self.arena is not None and self.arena.rotations:
+            self.rotate_defenders()
         if self.planted_at is not None:
             defenders = [player for player in self.defenders if player.alive]
             staging = "Defend Spawn"
@@ -306,6 +328,25 @@ class Round:
             self.resolve_geometry(events, previous)
         self.update_objective(events)
         return self.frame(call, tuple(events))
+
+    def rotate_defenders(self) -> None:
+        """Move all but the anchors of the other site toward the threatened site once the delay passes."""
+        if self.rotation_site is None or self.rotate_at is None or self.tick < self.rotate_at:
+            return
+        other = SITES[1] if self.rotation_site == SITES[0] else SITES[0]
+        anchors = [p for p in self.defenders if p.alive and p.zone == other and p.next_zone is None]
+        keep = {p.name for p in anchors[: self.arena.site_anchors]}
+        for player in self.defenders:
+            if player.alive and player.name not in keep:
+                player.move_in_geometry(self.rotation_site, ())
+
+    def alert_defenders(self, pairs: list[tuple[Player, Player]]) -> None:
+        seen = {attacker.name: attacker.zone for attacker, _ in pairs}
+        if len(seen) < self.arena.rotate_threshold:
+            return
+        site = threatened_site(sorted(seen.values()))
+        if site != self.rotation_site:
+            self.rotation_site, self.rotate_at = site, self.tick + self.arena.rotate_delay
 
     def resolve_geometry(self, events: list[str], previous: dict[str, Point]) -> None:
         arena = self.arena
@@ -330,6 +371,15 @@ class Round:
             if attacker is self.scout:
                 reports[defender.name] = sighting
         self.scout_reports = tuple(reports.values())
+        if arena.rotations and self.planted_at is None:
+            self.alert_defenders(pairs)
+        support = {}
+        if arena.crossfire_bonus:
+            seen_by = {}
+            for attacker, defender in pairs:
+                seen_by.setdefault(defender.name, set()).add(attacker.name)
+                seen_by.setdefault(attacker.name, set()).add(defender.name)
+            support = {name: len(names) - 1 for name, names in seen_by.items()}
         self.rng.shuffle(pairs)
         engaged = set()
         for attacker, defender in pairs:
@@ -339,6 +389,7 @@ class Round:
             removed = arena.contest(
                 self.rng, previous[attacker.name] != points[attacker.name],
                 previous[defender.name] != points[defender.name],
+                support.get(defender.name, 0), support.get(attacker.name, 0),
             )
             if removed is not None:
                 loser = attacker if removed == "attacker" else defender

@@ -34,12 +34,26 @@ class Arena:
     walls: tuple[Box, ...] = WALLS
     contact_probability: float = 0.25
     holding_advantage: float = 0.10
+    # Rules v2. The defaults reproduce v1 exactly; see rules.py.
+    crossfire_bonus: float = 0.0
+    crossfire_cap: float = 0.0
+    rotate_threshold: int = 0
+    rotate_delay: int = 2
+    site_anchors: int = 1
 
     def __post_init__(self) -> None:
         if not 0 <= self.contact_probability <= 1:
             raise ValueError("contact probability must be between 0 and 1")
         if not 0 <= self.holding_advantage <= 0.5:
             raise ValueError("holding advantage must be between 0 and 0.5")
+        if not 0 <= self.crossfire_bonus <= 0.25 or not 0 <= self.crossfire_cap <= 0.4:
+            raise ValueError("crossfire bonus must be in [0, 0.25] and its cap in [0, 0.4]")
+        if self.rotate_threshold < 0 or self.rotate_delay < 0 or not 0 <= self.site_anchors <= 3:
+            raise ValueError("rotation threshold and delay must be non-negative and anchors in [0, 3]")
+
+    @property
+    def rotations(self) -> bool:
+        return self.rotate_threshold > 0
 
     def section(self, smoke_site: str | None, smoke_until: int) -> Section:
         if smoke_site is None:
@@ -47,8 +61,16 @@ class Arena:
         smoke = Smoke(eyes(SMOKE_POINTS[smoke_site]), 2.25, smoke_until - 5, smoke_until)
         return Section(self.walls, (smoke,))
 
-    def contest(self, rng: Random, attacker_moved: bool, defender_moved: bool) -> str | None:
+    def contest(
+        self, rng: Random, attacker_moved: bool, defender_moved: bool,
+        attacker_support: int = 0, defender_support: int = 0,
+    ) -> str | None:
+        """Resolve one matched pair. Support counts other teammates with a clear line to the opponent."""
         if rng.random() >= self.contact_probability:
             return None
         attacker_odds = 0.5 + self.holding_advantage * (defender_moved - attacker_moved)
+        if self.crossfire_bonus:
+            shift = self.crossfire_bonus * (attacker_support - defender_support)
+            attacker_odds += max(-self.crossfire_cap, min(self.crossfire_cap, shift))
+            attacker_odds = max(0.05, min(0.95, attacker_odds))
         return "defender" if rng.random() < attacker_odds else "attacker"

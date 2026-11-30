@@ -24,8 +24,10 @@ from dataclasses import asdict, dataclass
 from math import sqrt
 from typing import Callable
 
+from arena import Arena
 from map_curriculum import geometry_episode, site_features
 from round_review import BRANCHES, review
+from rules import RULES, arena_for
 from tactiq import Call, Round
 
 CALLS = tuple(BRANCHES.values())
@@ -47,11 +49,17 @@ def layout_key(game: Round) -> tuple[str, ...]:
     return tuple(sorted(player.zone for player in game.defenders if player.alive))
 
 
-def collect(first_seed: int, rounds: int, split: str) -> list[Start]:
+def episode(seed: int, split: str, arena: Arena) -> Round:
+    game = geometry_episode(seed, split)
+    game.arena = arena
+    return game
+
+
+def collect(first_seed: int, rounds: int, split: str, arena: Arena = RULES["v1"]) -> list[Start]:
     starts = []
     for seed in range(first_seed, first_seed + rounds):
-        game = geometry_episode(seed, split)
-        wins = tuple(review(geometry_episode(seed, split), call)[-1].winner == "Attackers" for call in CALLS)
+        game = episode(seed, split, arena)
+        wins = tuple(review(episode(seed, split, arena), call)[-1].winner == "Attackers" for call in CALLS)
         starts.append(Start(observed_key(game), layout_key(game), wins))
     return starts
 
@@ -71,6 +79,7 @@ def fit(starts: list[Start], key: Callable[[Start], tuple]) -> dict[tuple, int]:
 
 @dataclass(frozen=True)
 class Report:
+    rules: str
     split: str
     calibration_seed: int
     evaluation_seed: int
@@ -100,9 +109,12 @@ def paired(left: list[bool], right: list[bool]) -> tuple[float, float]:
     return mean, sqrt(variance / count)
 
 
-def measure(split: str, rounds: int, calibration_seed: int, evaluation_seed: int) -> Report:
-    calibration = collect(calibration_seed, rounds, split)
-    evaluation = collect(evaluation_seed, rounds, split)
+def measure(
+    split: str, rounds: int, calibration_seed: int, evaluation_seed: int, rules: str = "v1",
+) -> Report:
+    arena = arena_for(rules)
+    calibration = collect(calibration_seed, rounds, split, arena)
+    evaluation = collect(evaluation_seed, rounds, split, arena)
     blind = best_call([sum(start.wins[i] for start in calibration) for i in range(len(CALLS))])
     observed = fit(calibration, lambda start: start.observed)
     oracle = fit(calibration, lambda start: (start.observed, start.layout))
@@ -123,7 +135,7 @@ def measure(split: str, rounds: int, calibration_seed: int, evaluation_seed: int
     observed_gain, observed_se = paired(picks["observed"], picks["blind"])
     layout_gain, layout_se = paired(picks["oracle"], picks["observed"])
     return Report(
-        split, calibration_seed, evaluation_seed, rounds,
+        rules, split, calibration_seed, evaluation_seed, rounds,
         len({start.observed for start in calibration}),
         len({(start.observed, start.layout) for start in calibration}),
         {call.value: sum(start.wins[i] for start in evaluation) / rounds for i, call in enumerate(CALLS)},
@@ -138,7 +150,7 @@ def measure(split: str, rounds: int, calibration_seed: int, evaluation_seed: int
 
 
 def display(report: Report) -> None:
-    print(f"Split {report.split}: {report.rounds} calibration and {report.rounds} evaluation starts")
+    print(f"Rules {report.rules}, split {report.split}: {report.rounds} calibration and {report.rounds} evaluation starts")
     print(f"Observation cells {report.observed_cells}, observation-and-layout cells {report.layout_cells}")
     for name, rate in report.fixed_calls.items():
         print(f"  always {name:<14} {rate:.1%}")
@@ -158,13 +170,14 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=4000)
     parser.add_argument("--calibration-seed", type=int, default=96_000_000)
     parser.add_argument("--seed", type=int, default=97_000_000)
+    parser.add_argument("--rules", choices=tuple(RULES), default="v1")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
     if abs(args.seed - args.calibration_seed) < args.rounds:
         parser.error("calibration and evaluation seed ranges must not overlap")
-    report = measure(args.split, args.rounds, args.calibration_seed, args.seed)
+    report = measure(args.split, args.rounds, args.calibration_seed, args.seed, args.rules)
     if args.json:
         print(json.dumps(asdict(report), indent=2))
     else:
