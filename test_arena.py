@@ -9,6 +9,7 @@ from round_review import (
     BRANCHES, CASES, approach_zones, choose_from_sightings, compare, replay_record, review,
 )
 from review_scenario import PRIORS, load_case, parse_case
+from simulation_audit import audit_full_rounds, paired_p_value, verify_replay
 from probe_costs import trial
 from map_curriculum import FRESH_LAYOUTS
 from map_curriculum import site_features
@@ -25,6 +26,33 @@ def lane_round(arena: Arena) -> Round:
 
 
 class ArenaTests(unittest.TestCase):
+    def test_checked_sites_preserve_known_count_and_empty_sites_under_all_priors(self):
+        payload = {
+            "time_left": 15, "attackers": {"A1": "B Entry"}, "spike_carrier": "A1",
+            "defenders_alive": 2,
+            "last_seen": [{"player": "D5", "zone": "B Site", "age_ticks": 0}],
+        }
+        for prior in PRIORS:
+            for seed in range(20):
+                occupied = parse_case(payload).start(seed, Arena(), prior)
+                self.assertEqual(
+                    [p.name for p in occupied.defenders if p.alive and p.zone == "B Site"],
+                    ["D5"],
+                )
+                empty = parse_case({**payload, "last_seen": [], "checked_sites": ["B Site"]}).start(
+                    seed, Arena(), prior,
+                )
+                self.assertIn("B Site", empty.observe().visible_sites)
+                self.assertFalse(any(p.alive and p.zone == "B Site" for p in empty.defenders))
+
+    def test_audit_checks_pairing_and_rejects_frames_after_round_end(self):
+        self.assertAlmostEqual(paired_p_value(8, 0), 2 / 256)
+        self.assertEqual(paired_p_value(5, 5), 1.0)
+        self.assertEqual(sum(audit_full_rounds(2, 101_000_000).values()), 18)
+        frames = play(101_000_000, "balanced", scripted_caller("A"), Arena())
+        with self.assertRaisesRegex(ValueError, "frames after round end"):
+            verify_replay(frames + frames[-1:])
+
     def test_example_files_run_every_branch(self):
         for path in sorted(Path(__file__).with_name("examples").glob("*.json")):
             with self.subTest(path=path.name):

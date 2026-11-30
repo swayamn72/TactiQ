@@ -1,0 +1,1847 @@
+﻿{
+  "full_round_endings": {
+    "defenders eliminated": 742,
+    "attackers eliminated before plant": 793,
+    "Spike detonated": 91,
+    "Spike defused": 165,
+    "round clock expired": 9
+  },
+  "blocks": [
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 84,
+        "commit-b": 65,
+        "hold": 90,
+        "scout-a": 90,
+        "scout-b": 95
+      },
+      "plants": {
+        "commit-a": 89,
+        "commit-b": 66,
+        "hold": 93,
+        "scout-a": 92,
+        "scout-b": 99
+      },
+      "timeouts": {
+        "commit-a": 107,
+        "commit-b": 127,
+        "hold": 98,
+        "scout-a": 103,
+        "scout-b": 97
+      },
+      "leader": "scout-b",
+      "runner_up": "hold",
+      "gained": 23,
+      "lost": 18,
+      "paired_p": 0.5327092552361077,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 81,
+        "commit-b": 60,
+        "hold": 105,
+        "scout-a": 96,
+        "scout-b": 102
+      },
+      "plants": {
+        "commit-a": 84,
+        "commit-b": 66,
+        "hold": 113,
+        "scout-a": 100,
+        "scout-b": 107
+      },
+      "timeouts": {
+        "commit-a": 109,
+        "commit-b": 129,
+        "hold": 83,
+        "scout-a": 91,
+        "scout-b": 87
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 26,
+      "lost": 23,
+      "paired_p": 0.7754496546815718,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 69,
+        "commit-b": 68,
+        "hold": 86,
+        "scout-a": 90,
+        "scout-b": 94
+      },
+      "plants": {
+        "commit-a": 68,
+        "commit-b": 80,
+        "hold": 94,
+        "scout-a": 97,
+        "scout-b": 103
+      },
+      "timeouts": {
+        "commit-a": 120,
+        "commit-b": 112,
+        "hold": 101,
+        "scout-a": 95,
+        "scout-b": 93
+      },
+      "leader": "scout-b",
+      "runner_up": "scout-a",
+      "gained": 23,
+      "lost": 19,
+      "paired_p": 0.6439689563703729,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 53,
+        "commit-b": 76,
+        "hold": 96,
+        "scout-a": 82,
+        "scout-b": 85
+      },
+      "plants": {
+        "commit-a": 59,
+        "commit-b": 83,
+        "hold": 104,
+        "scout-a": 91,
+        "scout-b": 91
+      },
+      "timeouts": {
+        "commit-a": 126,
+        "commit-b": 111,
+        "hold": 90,
+        "scout-a": 102,
+        "scout-b": 102
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 29,
+      "lost": 18,
+      "paired_p": 0.14386508844054802,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 74,
+        "commit-b": 60,
+        "hold": 81,
+        "scout-a": 88,
+        "scout-b": 95
+      },
+      "plants": {
+        "commit-a": 77,
+        "commit-b": 66,
+        "hold": 86,
+        "scout-a": 93,
+        "scout-b": 100
+      },
+      "timeouts": {
+        "commit-a": 114,
+        "commit-b": 122,
+        "hold": 111,
+        "scout-a": 99,
+        "scout-b": 96
+      },
+      "leader": "scout-b",
+      "runner_up": "scout-a",
+      "gained": 27,
+      "lost": 20,
+      "paired_p": 0.38169339766320415,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 68,
+        "commit-b": 56,
+        "hold": 89,
+        "scout-a": 81,
+        "scout-b": 81
+      },
+      "plants": {
+        "commit-a": 75,
+        "commit-b": 62,
+        "hold": 97,
+        "scout-a": 86,
+        "scout-b": 85
+      },
+      "timeouts": {
+        "commit-a": 111,
+        "commit-b": 134,
+        "hold": 99,
+        "scout-a": 104,
+        "scout-b": 106
+      },
+      "leader": "hold",
+      "runner_up": "scout-a",
+      "gained": 23,
+      "lost": 15,
+      "paired_p": 0.25587507954333033,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 70,
+        "commit-b": 54,
+        "hold": 74,
+        "scout-a": 64,
+        "scout-b": 70
+      },
+      "plants": {
+        "commit-a": 71,
+        "commit-b": 55,
+        "hold": 72,
+        "scout-a": 69,
+        "scout-b": 71
+      },
+      "timeouts": {
+        "commit-a": 70,
+        "commit-b": 81,
+        "hold": 62,
+        "scout-a": 76,
+        "scout-b": 71
+      },
+      "leader": "hold",
+      "runner_up": "commit-a",
+      "gained": 40,
+      "lost": 36,
+      "paired_p": 0.7310088822226266,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 65,
+        "commit-b": 60,
+        "hold": 77,
+        "scout-a": 73,
+        "scout-b": 70
+      },
+      "plants": {
+        "commit-a": 78,
+        "commit-b": 55,
+        "hold": 89,
+        "scout-a": 77,
+        "scout-b": 71
+      },
+      "timeouts": {
+        "commit-a": 61,
+        "commit-b": 82,
+        "hold": 58,
+        "scout-a": 63,
+        "scout-b": 80
+      },
+      "leader": "hold",
+      "runner_up": "scout-a",
+      "gained": 31,
+      "lost": 27,
+      "paired_p": 0.6940040940761157,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 62,
+        "commit-b": 63,
+        "hold": 67,
+        "scout-a": 60,
+        "scout-b": 78
+      },
+      "plants": {
+        "commit-a": 62,
+        "commit-b": 68,
+        "hold": 74,
+        "scout-a": 60,
+        "scout-b": 82
+      },
+      "timeouts": {
+        "commit-a": 72,
+        "commit-b": 68,
+        "hold": 72,
+        "scout-a": 77,
+        "scout-b": 65
+      },
+      "leader": "scout-b",
+      "runner_up": "hold",
+      "gained": 28,
+      "lost": 17,
+      "paired_p": 0.1351564508456717,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 64,
+        "commit-b": 60,
+        "hold": 65,
+        "scout-a": 59,
+        "scout-b": 60
+      },
+      "plants": {
+        "commit-a": 68,
+        "commit-b": 71,
+        "hold": 62,
+        "scout-a": 62,
+        "scout-b": 65
+      },
+      "timeouts": {
+        "commit-a": 69,
+        "commit-b": 66,
+        "hold": 72,
+        "scout-a": 75,
+        "scout-b": 81
+      },
+      "leader": "hold",
+      "runner_up": "commit-a",
+      "gained": 39,
+      "lost": 38,
+      "paired_p": 0.9999999999999993,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 67,
+        "commit-b": 59,
+        "hold": 67,
+        "scout-a": 60,
+        "scout-b": 77
+      },
+      "plants": {
+        "commit-a": 70,
+        "commit-b": 58,
+        "hold": 70,
+        "scout-a": 62,
+        "scout-b": 80
+      },
+      "timeouts": {
+        "commit-a": 66,
+        "commit-b": 73,
+        "hold": 76,
+        "scout-a": 73,
+        "scout-b": 63
+      },
+      "leader": "scout-b",
+      "runner_up": "commit-a",
+      "gained": 39,
+      "lost": 29,
+      "paired_p": 0.27499039617101045,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 70,
+        "commit-b": 60,
+        "hold": 68,
+        "scout-a": 59,
+        "scout-b": 68
+      },
+      "plants": {
+        "commit-a": 88,
+        "commit-b": 59,
+        "hold": 65,
+        "scout-a": 64,
+        "scout-b": 69
+      },
+      "timeouts": {
+        "commit-a": 62,
+        "commit-b": 78,
+        "hold": 73,
+        "scout-a": 77,
+        "scout-b": 77
+      },
+      "leader": "commit-a",
+      "runner_up": "hold",
+      "gained": 39,
+      "lost": 37,
+      "paired_p": 0.9087769252754995,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 64,
+        "commit-b": 50,
+        "hold": 75,
+        "scout-a": 63,
+        "scout-b": 71
+      },
+      "plants": {
+        "commit-a": 40,
+        "commit-b": 30,
+        "hold": 48,
+        "scout-a": 38,
+        "scout-b": 46
+      },
+      "timeouts": {
+        "commit-a": 39,
+        "commit-b": 46,
+        "hold": 33,
+        "scout-a": 40,
+        "scout-b": 39
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 32,
+      "lost": 28,
+      "paired_p": 0.6988834276200436,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 62,
+        "commit-b": 45,
+        "hold": 73,
+        "scout-a": 64,
+        "scout-b": 72
+      },
+      "plants": {
+        "commit-a": 64,
+        "commit-b": 38,
+        "hold": 53,
+        "scout-a": 49,
+        "scout-b": 56
+      },
+      "timeouts": {
+        "commit-a": 32,
+        "commit-b": 45,
+        "hold": 35,
+        "scout-a": 37,
+        "scout-b": 33
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 29,
+      "lost": 28,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 65,
+        "commit-b": 54,
+        "hold": 76,
+        "scout-a": 61,
+        "scout-b": 70
+      },
+      "plants": {
+        "commit-a": 46,
+        "commit-b": 36,
+        "hold": 46,
+        "scout-a": 35,
+        "scout-b": 45
+      },
+      "timeouts": {
+        "commit-a": 41,
+        "commit-b": 41,
+        "hold": 35,
+        "scout-a": 46,
+        "scout-b": 35
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 29,
+      "lost": 23,
+      "paired_p": 0.4884556693799058,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 54,
+        "commit-b": 56,
+        "hold": 57,
+        "scout-a": 52,
+        "scout-b": 62
+      },
+      "plants": {
+        "commit-a": 38,
+        "commit-b": 55,
+        "hold": 34,
+        "scout-a": 36,
+        "scout-b": 45
+      },
+      "timeouts": {
+        "commit-a": 47,
+        "commit-b": 37,
+        "hold": 43,
+        "scout-a": 52,
+        "scout-b": 40
+      },
+      "leader": "scout-b",
+      "runner_up": "hold",
+      "gained": 32,
+      "lost": 27,
+      "paired_p": 0.6029232012571464,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 70,
+        "commit-b": 55,
+        "hold": 78,
+        "scout-a": 66,
+        "scout-b": 72
+      },
+      "plants": {
+        "commit-a": 55,
+        "commit-b": 32,
+        "hold": 47,
+        "scout-a": 38,
+        "scout-b": 47
+      },
+      "timeouts": {
+        "commit-a": 33,
+        "commit-b": 39,
+        "hold": 38,
+        "scout-a": 45,
+        "scout-b": 34
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 31,
+      "lost": 25,
+      "paired_p": 0.5044037600228338,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic late-round decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 59,
+        "commit-b": 51,
+        "hold": 58,
+        "scout-a": 55,
+        "scout-b": 60
+      },
+      "plants": {
+        "commit-a": 55,
+        "commit-b": 47,
+        "hold": 34,
+        "scout-a": 40,
+        "scout-b": 48
+      },
+      "timeouts": {
+        "commit-a": 47,
+        "commit-b": 46,
+        "hold": 46,
+        "scout-a": 55,
+        "scout-b": 44
+      },
+      "leader": "scout-b",
+      "runner_up": "commit-a",
+      "gained": 31,
+      "lost": 30,
+      "paired_p": 0.9999999999999906,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 74,
+        "commit-b": 70,
+        "hold": 88,
+        "scout-a": 88,
+        "scout-b": 90
+      },
+      "plants": {
+        "commit-a": 83,
+        "commit-b": 78,
+        "hold": 101,
+        "scout-a": 101,
+        "scout-b": 104
+      },
+      "timeouts": {
+        "commit-a": 89,
+        "commit-b": 92,
+        "hold": 69,
+        "scout-a": 73,
+        "scout-b": 61
+      },
+      "leader": "scout-b",
+      "runner_up": "hold",
+      "gained": 27,
+      "lost": 25,
+      "paired_p": 0.8898839652765409,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 66,
+        "commit-b": 54,
+        "hold": 85,
+        "scout-a": 85,
+        "scout-b": 82
+      },
+      "plants": {
+        "commit-a": 82,
+        "commit-b": 65,
+        "hold": 97,
+        "scout-a": 98,
+        "scout-b": 96
+      },
+      "timeouts": {
+        "commit-a": 86,
+        "commit-b": 104,
+        "hold": 69,
+        "scout-a": 64,
+        "scout-b": 75
+      },
+      "leader": "hold",
+      "runner_up": "scout-a",
+      "gained": 25,
+      "lost": 25,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 70,
+        "commit-b": 78,
+        "hold": 93,
+        "scout-a": 85,
+        "scout-b": 89
+      },
+      "plants": {
+        "commit-a": 80,
+        "commit-b": 92,
+        "hold": 105,
+        "scout-a": 100,
+        "scout-b": 103
+      },
+      "timeouts": {
+        "commit-a": 84,
+        "commit-b": 82,
+        "hold": 70,
+        "scout-a": 66,
+        "scout-b": 65
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 31,
+      "lost": 27,
+      "paired_p": 0.6940040940761157,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 55,
+        "commit-b": 70,
+        "hold": 92,
+        "scout-a": 87,
+        "scout-b": 89
+      },
+      "plants": {
+        "commit-a": 67,
+        "commit-b": 73,
+        "hold": 106,
+        "scout-a": 100,
+        "scout-b": 101
+      },
+      "timeouts": {
+        "commit-a": 101,
+        "commit-b": 91,
+        "hold": 65,
+        "scout-a": 71,
+        "scout-b": 66
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 30,
+      "lost": 27,
+      "paired_p": 0.7913664277791868,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 81,
+        "commit-b": 70,
+        "hold": 94,
+        "scout-a": 92,
+        "scout-b": 96
+      },
+      "plants": {
+        "commit-a": 91,
+        "commit-b": 78,
+        "hold": 106,
+        "scout-a": 103,
+        "scout-b": 108
+      },
+      "timeouts": {
+        "commit-a": 77,
+        "commit-b": 96,
+        "hold": 66,
+        "scout-a": 63,
+        "scout-b": 64
+      },
+      "leader": "scout-b",
+      "runner_up": "hold",
+      "gained": 31,
+      "lost": 29,
+      "paired_p": 0.8974218269914743,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 62,
+        "commit-b": 60,
+        "hold": 89,
+        "scout-a": 84,
+        "scout-b": 85
+      },
+      "plants": {
+        "commit-a": 80,
+        "commit-b": 65,
+        "hold": 104,
+        "scout-a": 100,
+        "scout-b": 99
+      },
+      "timeouts": {
+        "commit-a": 98,
+        "commit-b": 95,
+        "hold": 71,
+        "scout-a": 77,
+        "scout-b": 66
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 34,
+      "lost": 30,
+      "paired_p": 0.707980754134778,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 69,
+        "commit-b": 55,
+        "hold": 68,
+        "scout-a": 65,
+        "scout-b": 72
+      },
+      "plants": {
+        "commit-a": 91,
+        "commit-b": 68,
+        "hold": 95,
+        "scout-a": 93,
+        "scout-b": 86
+      },
+      "timeouts": {
+        "commit-a": 9,
+        "commit-b": 12,
+        "hold": 9,
+        "scout-a": 10,
+        "scout-b": 12
+      },
+      "leader": "scout-b",
+      "runner_up": "commit-a",
+      "gained": 37,
+      "lost": 34,
+      "paired_p": 0.8125886494061574,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 62,
+        "commit-b": 52,
+        "hold": 74,
+        "scout-a": 68,
+        "scout-b": 61
+      },
+      "plants": {
+        "commit-a": 76,
+        "commit-b": 79,
+        "hold": 92,
+        "scout-a": 76,
+        "scout-b": 80
+      },
+      "timeouts": {
+        "commit-a": 14,
+        "commit-b": 19,
+        "hold": 9,
+        "scout-a": 9,
+        "scout-b": 9
+      },
+      "leader": "hold",
+      "runner_up": "scout-a",
+      "gained": 33,
+      "lost": 27,
+      "paired_p": 0.5189580031896683,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 63,
+        "commit-b": 72,
+        "hold": 72,
+        "scout-a": 67,
+        "scout-b": 70
+      },
+      "plants": {
+        "commit-a": 85,
+        "commit-b": 82,
+        "hold": 97,
+        "scout-a": 95,
+        "scout-b": 76
+      },
+      "timeouts": {
+        "commit-a": 5,
+        "commit-b": 8,
+        "hold": 11,
+        "scout-a": 7,
+        "scout-b": 13
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 35,
+      "lost": 35,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 59,
+        "commit-b": 71,
+        "hold": 70,
+        "scout-a": 60,
+        "scout-b": 57
+      },
+      "plants": {
+        "commit-a": 67,
+        "commit-b": 90,
+        "hold": 86,
+        "scout-a": 83,
+        "scout-b": 77
+      },
+      "timeouts": {
+        "commit-a": 20,
+        "commit-b": 16,
+        "hold": 8,
+        "scout-a": 11,
+        "scout-b": 7
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 36,
+      "lost": 35,
+      "paired_p": 0.9999999999999982,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 62,
+        "commit-b": 67,
+        "hold": 66,
+        "scout-a": 67,
+        "scout-b": 69
+      },
+      "plants": {
+        "commit-a": 95,
+        "commit-b": 72,
+        "hold": 99,
+        "scout-a": 99,
+        "scout-b": 78
+      },
+      "timeouts": {
+        "commit-a": 6,
+        "commit-b": 10,
+        "hold": 8,
+        "scout-a": 8,
+        "scout-b": 9
+      },
+      "leader": "scout-b",
+      "runner_up": "commit-b",
+      "gained": 35,
+      "lost": 33,
+      "paired_p": 0.9035973456835398,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 66,
+        "commit-b": 56,
+        "hold": 70,
+        "scout-a": 65,
+        "scout-b": 58
+      },
+      "plants": {
+        "commit-a": 83,
+        "commit-b": 73,
+        "hold": 87,
+        "scout-a": 84,
+        "scout-b": 85
+      },
+      "timeouts": {
+        "commit-a": 14,
+        "commit-b": 25,
+        "hold": 10,
+        "scout-a": 10,
+        "scout-b": 7
+      },
+      "leader": "hold",
+      "runner_up": "commit-a",
+      "gained": 39,
+      "lost": 35,
+      "paired_p": 0.727547083489488,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 56,
+        "commit-b": 56,
+        "hold": 58,
+        "scout-a": 57,
+        "scout-b": 57
+      },
+      "plants": {
+        "commit-a": 62,
+        "commit-b": 44,
+        "hold": 58,
+        "scout-a": 56,
+        "scout-b": 54
+      },
+      "timeouts": {
+        "commit-a": 1,
+        "commit-b": 3,
+        "hold": 1,
+        "scout-a": 0,
+        "scout-b": 0
+      },
+      "leader": "hold",
+      "runner_up": "scout-a",
+      "gained": 25,
+      "lost": 24,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 58,
+        "commit-b": 50,
+        "hold": 57,
+        "scout-a": 67,
+        "scout-b": 60
+      },
+      "plants": {
+        "commit-a": 67,
+        "commit-b": 39,
+        "hold": 62,
+        "scout-a": 60,
+        "scout-b": 55
+      },
+      "timeouts": {
+        "commit-a": 1,
+        "commit-b": 4,
+        "hold": 1,
+        "scout-a": 2,
+        "scout-b": 1
+      },
+      "leader": "scout-a",
+      "runner_up": "scout-b",
+      "gained": 33,
+      "lost": 26,
+      "paired_p": 0.4349928051221508,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 65,
+        "commit-b": 53,
+        "hold": 61,
+        "scout-a": 65,
+        "scout-b": 47
+      },
+      "plants": {
+        "commit-a": 59,
+        "commit-b": 58,
+        "hold": 63,
+        "scout-a": 63,
+        "scout-b": 48
+      },
+      "timeouts": {
+        "commit-a": 1,
+        "commit-b": 1,
+        "hold": 1,
+        "scout-a": 1,
+        "scout-b": 1
+      },
+      "leader": "commit-a",
+      "runner_up": "scout-a",
+      "gained": 30,
+      "lost": 30,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 51,
+        "commit-b": 50,
+        "hold": 57,
+        "scout-a": 63,
+        "scout-b": 49
+      },
+      "plants": {
+        "commit-a": 54,
+        "commit-b": 54,
+        "hold": 56,
+        "scout-a": 56,
+        "scout-b": 47
+      },
+      "timeouts": {
+        "commit-a": 2,
+        "commit-b": 0,
+        "hold": 0,
+        "scout-a": 1,
+        "scout-b": 1
+      },
+      "leader": "scout-a",
+      "runner_up": "hold",
+      "gained": 25,
+      "lost": 19,
+      "paired_p": 0.4513808323961244,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 65,
+        "commit-b": 51,
+        "hold": 58,
+        "scout-a": 69,
+        "scout-b": 49
+      },
+      "plants": {
+        "commit-a": 67,
+        "commit-b": 53,
+        "hold": 63,
+        "scout-a": 63,
+        "scout-b": 48
+      },
+      "timeouts": {
+        "commit-a": 0,
+        "commit-b": 1,
+        "hold": 1,
+        "scout-a": 0,
+        "scout-b": 0
+      },
+      "leader": "scout-a",
+      "runner_up": "commit-a",
+      "gained": 36,
+      "lost": 32,
+      "paired_p": 0.7163007601543538,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic Mid decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 50,
+        "commit-b": 49,
+        "hold": 57,
+        "scout-a": 63,
+        "scout-b": 53
+      },
+      "plants": {
+        "commit-a": 57,
+        "commit-b": 44,
+        "hold": 56,
+        "scout-a": 53,
+        "scout-b": 52
+      },
+      "timeouts": {
+        "commit-a": 1,
+        "commit-b": 1,
+        "hold": 1,
+        "scout-a": 1,
+        "scout-b": 1
+      },
+      "leader": "scout-a",
+      "runner_up": "hold",
+      "gained": 24,
+      "lost": 18,
+      "paired_p": 0.44079906734259533,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 44,
+        "commit-b": 64,
+        "hold": 70,
+        "scout-a": 75,
+        "scout-b": 70
+      },
+      "plants": {
+        "commit-a": 47,
+        "commit-b": 73,
+        "hold": 82,
+        "scout-a": 86,
+        "scout-b": 82
+      },
+      "timeouts": {
+        "commit-a": 134,
+        "commit-b": 108,
+        "hold": 104,
+        "scout-a": 96,
+        "scout-b": 104
+      },
+      "leader": "scout-a",
+      "runner_up": "hold",
+      "gained": 30,
+      "lost": 25,
+      "paired_p": 0.5900533317766308,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 34,
+        "commit-b": 69,
+        "hold": 68,
+        "scout-a": 61,
+        "scout-b": 68
+      },
+      "plants": {
+        "commit-a": 35,
+        "commit-b": 76,
+        "hold": 75,
+        "scout-a": 69,
+        "scout-b": 75
+      },
+      "timeouts": {
+        "commit-a": 143,
+        "commit-b": 104,
+        "hold": 109,
+        "scout-a": 118,
+        "scout-b": 109
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 32,
+      "lost": 31,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 34,
+        "commit-b": 68,
+        "hold": 66,
+        "scout-a": 62,
+        "scout-b": 66
+      },
+      "plants": {
+        "commit-a": 46,
+        "commit-b": 75,
+        "hold": 77,
+        "scout-a": 74,
+        "scout-b": 77
+      },
+      "timeouts": {
+        "commit-a": 138,
+        "commit-b": 107,
+        "hold": 111,
+        "scout-a": 111,
+        "scout-b": 111
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 34,
+      "lost": 32,
+      "paired_p": 0.9021585000967002,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 34,
+        "commit-b": 51,
+        "hold": 62,
+        "scout-a": 56,
+        "scout-b": 62
+      },
+      "plants": {
+        "commit-a": 37,
+        "commit-b": 57,
+        "hold": 72,
+        "scout-a": 69,
+        "scout-b": 72
+      },
+      "timeouts": {
+        "commit-a": 146,
+        "commit-b": 118,
+        "hold": 116,
+        "scout-a": 112,
+        "scout-b": 116
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 36,
+        "commit-b": 70,
+        "hold": 66,
+        "scout-a": 69,
+        "scout-b": 66
+      },
+      "plants": {
+        "commit-a": 46,
+        "commit-b": 76,
+        "hold": 77,
+        "scout-a": 74,
+        "scout-b": 77
+      },
+      "timeouts": {
+        "commit-a": 131,
+        "commit-b": 102,
+        "hold": 108,
+        "scout-a": 104,
+        "scout-b": 108
+      },
+      "leader": "commit-b",
+      "runner_up": "scout-a",
+      "gained": 30,
+      "lost": 29,
+      "paired_p": 0.9999999999999923,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.1,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 31,
+        "commit-b": 56,
+        "hold": 69,
+        "scout-a": 57,
+        "scout-b": 69
+      },
+      "plants": {
+        "commit-a": 34,
+        "commit-b": 65,
+        "hold": 75,
+        "scout-a": 68,
+        "scout-b": 75
+      },
+      "timeouts": {
+        "commit-a": 145,
+        "commit-b": 113,
+        "hold": 113,
+        "scout-a": 114,
+        "scout-b": 113
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 37,
+        "commit-b": 67,
+        "hold": 68,
+        "scout-a": 58,
+        "scout-b": 68
+      },
+      "plants": {
+        "commit-a": 32,
+        "commit-b": 96,
+        "hold": 100,
+        "scout-a": 89,
+        "scout-b": 100
+      },
+      "timeouts": {
+        "commit-a": 56,
+        "commit-b": 37,
+        "hold": 29,
+        "scout-a": 37,
+        "scout-b": 29
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 40,
+        "commit-b": 77,
+        "hold": 71,
+        "scout-a": 67,
+        "scout-b": 71
+      },
+      "plants": {
+        "commit-a": 34,
+        "commit-b": 111,
+        "hold": 96,
+        "scout-a": 94,
+        "scout-b": 96
+      },
+      "timeouts": {
+        "commit-a": 65,
+        "commit-b": 25,
+        "hold": 30,
+        "scout-a": 30,
+        "scout-b": 30
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 43,
+      "lost": 37,
+      "paired_p": 0.5764306261883813,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 33,
+        "commit-b": 82,
+        "hold": 67,
+        "scout-a": 78,
+        "scout-b": 67
+      },
+      "plants": {
+        "commit-a": 38,
+        "commit-b": 103,
+        "hold": 99,
+        "scout-a": 94,
+        "scout-b": 99
+      },
+      "timeouts": {
+        "commit-a": 65,
+        "commit-b": 30,
+        "hold": 31,
+        "scout-a": 28,
+        "scout-b": 31
+      },
+      "leader": "commit-b",
+      "runner_up": "scout-a",
+      "gained": 38,
+      "lost": 34,
+      "paired_p": 0.7239481457469121,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 31,
+        "commit-b": 65,
+        "hold": 75,
+        "scout-a": 68,
+        "scout-b": 75
+      },
+      "plants": {
+        "commit-a": 30,
+        "commit-b": 93,
+        "hold": 109,
+        "scout-a": 98,
+        "scout-b": 109
+      },
+      "timeouts": {
+        "commit-a": 68,
+        "commit-b": 34,
+        "hold": 32,
+        "scout-a": 34,
+        "scout-b": 32
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 30,
+        "commit-b": 74,
+        "hold": 67,
+        "scout-a": 74,
+        "scout-b": 67
+      },
+      "plants": {
+        "commit-a": 35,
+        "commit-b": 99,
+        "hold": 94,
+        "scout-a": 96,
+        "scout-b": 94
+      },
+      "timeouts": {
+        "commit-a": 66,
+        "commit-b": 30,
+        "hold": 34,
+        "scout-a": 28,
+        "scout-b": 34
+      },
+      "leader": "commit-b",
+      "runner_up": "scout-a",
+      "gained": 33,
+      "lost": 33,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.25,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 36,
+        "commit-b": 64,
+        "hold": 84,
+        "scout-a": 67,
+        "scout-b": 84
+      },
+      "plants": {
+        "commit-a": 36,
+        "commit-b": 94,
+        "hold": 115,
+        "scout-a": 100,
+        "scout-b": 115
+      },
+      "timeouts": {
+        "commit-a": 64,
+        "commit-b": 35,
+        "hold": 26,
+        "scout-a": 30,
+        "scout-b": 26
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 23,
+        "commit-b": 62,
+        "hold": 63,
+        "scout-a": 57,
+        "scout-b": 63
+      },
+      "plants": {
+        "commit-a": 20,
+        "commit-b": 106,
+        "hold": 102,
+        "scout-a": 83,
+        "scout-b": 102
+      },
+      "timeouts": {
+        "commit-a": 15,
+        "commit-b": 2,
+        "hold": 4,
+        "scout-a": 5,
+        "scout-b": 4
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "uniform",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 40,
+        "commit-b": 75,
+        "hold": 75,
+        "scout-a": 66,
+        "scout-b": 75
+      },
+      "plants": {
+        "commit-a": 28,
+        "commit-b": 109,
+        "hold": 106,
+        "scout-a": 90,
+        "scout-b": 106
+      },
+      "timeouts": {
+        "commit-a": 17,
+        "commit-b": 5,
+        "hold": 4,
+        "scout-a": 6,
+        "scout-b": 4
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 33,
+      "lost": 33,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 35,
+        "commit-b": 63,
+        "hold": 61,
+        "scout-a": 60,
+        "scout-b": 61
+      },
+      "plants": {
+        "commit-a": 15,
+        "commit-b": 99,
+        "hold": 97,
+        "scout-a": 80,
+        "scout-b": 97
+      },
+      "timeouts": {
+        "commit-a": 15,
+        "commit-b": 2,
+        "hold": 3,
+        "scout-a": 11,
+        "scout-b": 3
+      },
+      "leader": "commit-b",
+      "runner_up": "hold",
+      "gained": 31,
+      "lost": 29,
+      "paired_p": 0.8974218269914743,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "a-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 38,
+        "commit-b": 70,
+        "hold": 77,
+        "scout-a": 71,
+        "scout-b": 77
+      },
+      "plants": {
+        "commit-a": 22,
+        "commit-b": 102,
+        "hold": 106,
+        "scout-a": 85,
+        "scout-b": 106
+      },
+      "timeouts": {
+        "commit-a": 14,
+        "commit-b": 3,
+        "hold": 6,
+        "scout-a": 10,
+        "scout-b": 6
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010000,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 35,
+        "commit-b": 69,
+        "hold": 62,
+        "scout-a": 64,
+        "scout-b": 62
+      },
+      "plants": {
+        "commit-a": 14,
+        "commit-b": 107,
+        "hold": 99,
+        "scout-a": 83,
+        "scout-b": 99
+      },
+      "timeouts": {
+        "commit-a": 14,
+        "commit-b": 2,
+        "hold": 2,
+        "scout-a": 8,
+        "scout-b": 2
+      },
+      "leader": "commit-b",
+      "runner_up": "scout-a",
+      "gained": 34,
+      "lost": 29,
+      "paired_p": 0.6146550157654611,
+      "clears_pair_screen": false
+    },
+    {
+      "case": "Synthetic B Entry decision",
+      "contact_rate": 0.4,
+      "prior": "b-leaning",
+      "seed": 101010200,
+      "rounds": 200,
+      "wins": {
+        "commit-a": 37,
+        "commit-b": 69,
+        "hold": 71,
+        "scout-a": 68,
+        "scout-b": 71
+      },
+      "plants": {
+        "commit-a": 24,
+        "commit-b": 103,
+        "hold": 108,
+        "scout-a": 90,
+        "scout-b": 108
+      },
+      "timeouts": {
+        "commit-a": 17,
+        "commit-b": 2,
+        "hold": 8,
+        "scout-a": 8,
+        "scout-b": 8
+      },
+      "leader": "hold",
+      "runner_up": "scout-b",
+      "gained": 0,
+      "lost": 0,
+      "paired_p": 1.0,
+      "clears_pair_screen": false
+    }
+  ]
+}

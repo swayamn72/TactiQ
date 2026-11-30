@@ -4,6 +4,7 @@ import argparse
 import json
 from dataclasses import asdict, dataclass
 from functools import cache
+from math import exp, fsum, lgamma, log
 from pathlib import Path
 from random import Random
 
@@ -125,6 +126,21 @@ class Result:
     lost_only: int = 0
 
 
+def paired_p_value(gained: int, lost: int) -> float:
+    """Exact two-sided sign test on seeds with different win outcomes."""
+    n = gained + lost
+    end = min(gained, lost)
+    if end * 2 == n:
+        return 1.0
+    largest = lgamma(n + 1) - lgamma(end + 1) - lgamma(n - end + 1) - n * log(2)
+    mass = exp(largest)
+    probabilities = [mass]
+    for k in range(end, 0, -1):
+        mass *= k / (n - k + 1)
+        probabilities.append(mass)
+    return min(1.0, 2 * fsum(probabilities))
+
+
 def compare(
     case: ReviewCase | AnnotatedCase, arena: Arena, seed: int, rounds: int,
     prior: str = "uniform", reference: str = "commit-a",
@@ -161,13 +177,14 @@ def main() -> None:
     parser.add_argument("--window", action="store_true", help="open the selected branch in the 3D viewer")
     parser.add_argument("--interactive", action="store_true", help="open the interactive round-review demo")
     parser.add_argument("--practice", action="store_true", help="choose a call before seeing synthetic results")
+    parser.add_argument("--playtest", action="store_true", help="run practice and collect local before-and-after responses")
     parser.add_argument("--json", action="store_true", help="print the comparison or selected replay as JSON")
     parser.add_argument("--contact-rate", type=float, default=0.25)
     parser.add_argument("--holding-bonus", type=float, default=0.10)
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
-    if args.practice and (args.interactive or args.window or args.replay or args.json or args.sensitivity or args.scenario_file):
+    if (args.practice or args.playtest) and (args.interactive or args.window or args.replay or args.json or args.sensitivity or args.scenario_file):
         parser.error("--practice opens the three built-in exercises in its own window")
     if args.window and not args.replay:
         parser.error("--window requires --replay")
@@ -179,10 +196,10 @@ def main() -> None:
         arena = Arena(contact_probability=args.contact_rate, holding_advantage=args.holding_bonus)
     except ValueError as error:
         parser.error(str(error))
-    if args.practice:
+    if args.practice or args.playtest:
         from practice_view import show_practice
 
-        show_practice(args.seed, args.rounds, arena)
+        show_practice(args.seed, args.rounds, arena, args.playtest)
         return
     cases, case_name = CASES, args.case
     if args.scenario_file:

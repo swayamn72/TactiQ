@@ -15,13 +15,17 @@ DEFENDERS = tuple(f"D{index}" for index in range(1, 6))
 LAYOUTS = RESERVED_LAYOUTS + FRESH_LAYOUTS
 PRIORS = ("uniform", "a-leaning", "b-leaning")
 RECORDED_CALLS = ("commit-a", "commit-b", "hold", "scout-a", "scout-b")
+PRACTICE_FILES = ("late_round.json", "mid_round.json", "b_entry.json")
 
 
-def sample_layout(pool: tuple[tuple[str, ...], ...], rng: Random, prior: str) -> tuple[str, ...]:
+def sample_layout(
+    pool: tuple[tuple[str, ...], ...], rng: Random, prior: str, checked: tuple[str, ...] = (),
+) -> tuple[str, ...]:
     if prior == "uniform":
         return rng.choice(pool)
     site = {"a-leaning": SITES[0], "b-leaning": SITES[1]}[prior]
-    weights = [2 ** sum(zone in (site, SITE_ENTRIES[site]) for zone in layout) for layout in pool]
+    favored = (SITE_ENTRIES[site],) if site in checked else (site, SITE_ENTRIES[site])
+    weights = [2 ** sum(zone in favored for zone in layout) for layout in pool]
     return rng.choices(pool, weights=weights, k=1)[0]
 
 
@@ -44,6 +48,7 @@ class AnnotatedCase:
     recorded_call: str | None = None
     recorded_outcome: str | None = None
     source_note: str | None = None
+    checked_sites: tuple[str, ...] = ()
 
     @property
     def start_zone(self) -> str:
@@ -51,17 +56,30 @@ class AnnotatedCase:
 
     def hypotheses(self) -> tuple[tuple[str, ...], ...]:
         needed = Counter(s.zone for s in self.sightings if s.age_ticks == 0)
-        return tuple(
-            layout.zones for layout in LAYOUTS
-            if not needed - Counter(layout.zones)
-        )
+        checked = self.visible_sites()
+        hidden_count = self.defenders_alive - sum(needed.values())
+        compatible = []
+        for layout in LAYOUTS:
+            positions = Counter(layout.zones)
+            if needed - positions:
+                continue
+            available = sum(count for zone, count in (positions - needed).items() if zone not in checked)
+            if available >= hidden_count:
+                compatible.append(layout.zones)
+        return tuple(compatible)
+
+    def visible_sites(self) -> tuple[str, ...]:
+        confirmed = {s.zone for s in self.sightings if s.age_ticks == 0}
+        return tuple(site for site in SITES if site in self.checked_sites or site in confirmed)
 
     def start(self, seed: int, arena: Arena, prior: str = "uniform") -> Round:
         rng = Random(seed)
-        pool = list(sample_layout(self.hypotheses(), rng, prior))
+        visible = self.visible_sites()
+        pool = list(sample_layout(self.hypotheses(), rng, prior, visible))
         confirmed = {s.player: s.zone for s in self.sightings if s.age_ticks == 0}
         for zone in confirmed.values():
             pool.remove(zone)
+        pool = [zone for zone in pool if zone not in visible]
         unknown = [name for name in DEFENDERS if name not in confirmed]
         count = self.defenders_alive - len(confirmed)
         remaining = dict(zip(rng.sample(unknown, count), rng.sample(pool, count)))
@@ -83,7 +101,7 @@ class AnnotatedCase:
         game.last_seen = {
             s.player: Sighting(s.player, s.zone, game.tick - s.age_ticks) for s in self.sightings
         }
-        game.visible_sites = tuple(site for site in SITES if site in confirmed.values())
+        game.visible_sites = visible
         return game
 
 
@@ -95,6 +113,11 @@ def whole_number(value, name: str, minimum: int, maximum: int) -> int:
 
 def load_case(path: Path) -> AnnotatedCase:
     return parse_case(json.loads(path.read_text(encoding="utf-8")), path.stem)
+
+
+def practice_cases() -> tuple[AnnotatedCase, ...]:
+    directory = Path(__file__).with_name("examples")
+    return tuple(load_case(directory / name) for name in PRACTICE_FILES)
 
 
 def parse_case(data, default_title: str = "Annotated round") -> AnnotatedCase:
@@ -138,9 +161,12 @@ def parse_case(data, default_title: str = "Annotated round") -> AnnotatedCase:
     source_note = data.get("source_note")
     if source_note is not None and (not isinstance(source_note, str) or not source_note.strip()):
         raise ValueError("source_note must be nonempty text")
+    checked = data.get("checked_sites", [])
+    if not isinstance(checked, list) or any(site not in SITES for site in checked):
+        raise ValueError("checked_sites must list A Site and/or B Site")
     case = AnnotatedCase(
         title.strip(), time_left, attackers, carrier, smokes, defenders, tuple(sightings.values()),
-        recorded_call, outcome, source_note,
+        recorded_call, outcome, source_note, tuple(checked),
     )
     if sum(s.age_ticks == 0 for s in case.sightings) > defenders:
         raise ValueError("confirmed sightings exceed defenders_alive")

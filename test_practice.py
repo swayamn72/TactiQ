@@ -32,6 +32,14 @@ class PracticeTests(unittest.TestCase):
         feedback = ranking_feedback(profiles, "commit-a")
         self.assertIn("changed", feedback)
         self.assertIn("2 of 3", feedback)
+        self.assertIn("do not show a clear alternative", feedback)
+
+    def test_ranking_reports_a_clear_paired_alternative(self):
+        profiles = {
+            "uniform": {"commit-a": Result(wins=2), "commit-b": Result(wins=30, won_only=28)},
+            "a-leaning": {"commit-a": Result(wins=2), "commit-b": Result(wins=2)},
+        }
+        self.assertIn("clearly beat yours under uniform", ranking_feedback(profiles, "commit-a"))
 
 
 if __name__ == "__main__":
