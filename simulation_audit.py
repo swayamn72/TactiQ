@@ -8,6 +8,7 @@ from itertools import product
 from arena import Arena
 from review_scenario import PRIORS, practice_cases
 from round_review import BRANCHES, paired_p_value, review
+from rules import RULES, arena_for
 from tactiq import ROUND_TICKS, SETUPS, SPIKE_TICKS, play, scripted_caller
 
 
@@ -82,9 +83,9 @@ def audit_block(case, arena: Arena, prior: str, first_seed: int, rounds: int) ->
     }
 
 
-def audit_full_rounds(rounds: int, seed: int) -> dict:
+def audit_full_rounds(rounds: int, seed: int, rules: str = "v1") -> dict:
     counts = Counter()
-    arena = Arena()
+    arena = arena_for(rules)
     for setup, strategy, run_seed in product(SETUPS, ("A", "B", "reactive"), range(seed, seed + rounds)):
         caller = scripted_caller(strategy)
         frames = play(run_seed, setup, caller, arena)
@@ -100,15 +101,16 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=200, help="seeds per scenario, prior, rate and batch")
     parser.add_argument("--full-rounds", type=int, default=200, help="seeds per setup and caller")
     parser.add_argument("--seed", type=int, default=101_000_000)
+    parser.add_argument("--rules", choices=tuple(RULES), default="v1")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if min(args.rounds, args.full_rounds) < 1:
         parser.error("round counts must be positive")
-    full = audit_full_rounds(args.full_rounds, args.seed)
+    full = audit_full_rounds(args.full_rounds, args.seed, args.rules)
     blocks = []
     for case, rate, prior, batch in product(practice_cases(), (0.10, 0.25, 0.40), PRIORS, (0, 1)):
         first_seed = args.seed + 10_000 + batch * args.rounds
-        entry = audit_block(case, Arena(contact_probability=rate), prior, first_seed, args.rounds)
+        entry = audit_block(case, arena_for(args.rules, contact_probability=rate), prior, first_seed, args.rounds)
         blocks.append(entry)
         if not args.json:
             print(f"{case.title} | {rate:.2f} | {prior:<9} | batch {batch + 1} | "

@@ -237,6 +237,55 @@ design choice for the user. Candidates, in recommended order:
 3. Make the default curriculum start with five attackers.
 Phase 2 can proceed on v1 meanwhile; it does not depend on v2.
 
+**2026-11-30, redesign (gate passed).** The user approved the redesign:
+rotations count only attackers seen at a site entry or on a site
+(`rotate_trigger="approach"`), sightlines have a 10-unit range
+(`sight_range=10.0`; Mid to either site is 11.4 units), and the probe uses
+five attackers. New named sets: `approach-rotations` (trigger only),
+`approach-range` (trigger and range) and `v3` (both plus crossfire). `v1`
+is unchanged and its fingerprint test still passes. Before the
+confirmation run, `approach-range` was named the primary candidate because
+it is simpler and led on the tuning seeds.
+
+Tuning seeds (calibration 105,000,000, evaluation 106,000,000, 8,000 + 8,000,
+five attackers, fakes on):
+
+| Rule set | Blind | Obs table | Layout only | In-sample bound | Hindsight | Obs gain (SE) |
+|---|---:|---:|---:|---:|---:|---:|
+| v1 | 41.7% | 43.0% | 46.4% | 56.0% | 72.2% | +1.3 (0.5) |
+| rotations | 29.8% | 32.4% | 33.0% | 44.1% | 63.2% | +2.6 (0.5) |
+| approach-rotations | 31.6% | 33.7% | 34.6% | 46.3% | 64.7% | +2.1 (0.5) |
+| approach-range | 36.3% | 40.3% | 44.1% | 53.4% | 67.3% | +4.0 (0.5) |
+| v3 | 47.1% | 50.7% | 53.9% | 63.2% | 74.6% | +3.6 (0.5) |
+
+Confirmation on untouched seeds, run once (calibration 107,000,000,
+evaluation 108,000,000, 20,000 + 20,000, five attackers, fakes on):
+
+| Rule set | Blind | Obs table | Layout only | Obs + layout | Hindsight | Obs gain (SE) | Layout-only gain over blind (SE) | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| v1 | 41.5% | 43.2% | 45.9% | 45.1% | 71.9% | +1.6 (0.3) | +4.3 (0.3) | fail |
+| **approach-range** | 36.1% | 41.2% | 44.9% | 46.9% | 67.7% | **+5.1 (0.3)** | **+8.8 (0.4)** | **pass** |
+| v3 | 46.7% | 50.9% | 54.5% | 56.3% | 74.6% | +4.3 (0.3) | +7.8 (0.3) | pass |
+
+```powershell
+py -B value_of_information.py --split train --rounds 20000 --calibration-seed 107000000 --seed 108000000 --rules approach-range --attackers 5 --fakes
+py -B simulation_audit.py --rules approach-range --rounds 200 --full-rounds 200
+```
+
+- Both gate metrics clear their bars (3 pp and 5 pp) by more than ten SEs.
+  The first-call decision now depends on what the attackers see and on the
+  hidden layout, which v1 lacked.
+- The full simulation audit (1,800 full rounds, 54,000 practice branches)
+  passes under `approach-range` and `v3`. Phase 1 acceptance is met for
+  `approach-range`.
+- Still missing: fakes lose under every set (19 to 29%), and rotations
+  still fire in 75 to 91% of rounds, now because the committed attack
+  reaches a site entry. Fake leverage would need a cheaper fake (for
+  example one player showing at an entry) and is left for later.
+- `v1` stays the default everywhere. Promoting `approach-range` with five
+  attackers to the default for new RL work is recommended; historical
+  benchmarks keep `v1`.
+
 ### Phase 2: normal-form game, exact Nash and exploitability
 
 Goal: a clean game-theory result on top of the matched-branch machinery.
@@ -309,6 +358,31 @@ py -B matrix_game.py --rounds 300   # quick pure-Python run, no LP or chart
 Next for Phase 2: rerun once Phase 1 has a rule set where layouts matter,
 and expand attacker strategies to small policies (scout then read) so the
 equilibrium is less flat. The machinery is ready.
+
+**2026-11-30, `approach-range` game.** Same start and seeds as the v1 run.
+
+```powershell
+& C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --rules approach-range --rounds 2000 --seed 102000000 --replicate-seed 103000000 --json matrix-game-approach-range.json --plot matrix-game-approach-range.png
+```
+
+| Seed batch | Game value | LP value | Attacker equilibrium | Defender equilibrium |
+|---|---:|---:|---|---|
+| 102,000,000 | 41.6% | 41.60% | scout A 100% | Sites and spawn 100% |
+| 103,000,000 | 42.5% | 42.53% | commit A 57%, commit B 43% | Sites and spawn 94%, B and spawn 6% |
+
+- Layouts now matter: cells range from 31% to 87% (v1: 34% to 66%).
+  Committing into a stacked site loses about 33%; hitting the empty site
+  wins about 80%.
+- "Sites and spawn" is still the defender's equilibrium, and against it
+  the calls are within about 6 pp, so the attacker mix still flips between
+  batches (batch-1 mix guarantees 40.7% on batch 2, 1.8 pp below its value).
+- Stable across both batches: the pure-call exploitability. Scout A gives up
+  0.0 and 1.9 pp to a best-responding defender; every other call gives up
+  8 to 11 pp. In v1 the spread was 0 to 9 pp with no consistent winner.
+  This is the first robust coaching recommendation from the game.
+- Next: add small scout-then-read policies and fakes as attacker
+  strategies, and more balanced defender layouts, so the equilibrium is
+  less dominated by one layout.
 
 ### Phase 3: belief-state caller
 
@@ -396,8 +470,8 @@ environment steps, or the write-up explains why not.
 | Phase | Status | Notes |
 |---|---|---|
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
-| 1 Environment v2 | Paused | Rule sets built; gate failed twice; rotation trigger redesign awaits the user, see Phase 1 results log |
-| 2 Matrix game | Machinery done on v1 | Solvers agree with LP; v1 game nearly degenerate, strategies unstable across seed batches; see Phase 2 results log |
-| 3 Belief caller | Not started | |
+| 1 Environment v2 | Done (approach-range) | v2 failed; redesign `approach-range` with five attackers passed on untouched seeds (+5.1 / +8.8 pp) and the audit |
+| 2 Matrix game | Done on v1 and approach-range | Solvers agree with LP; mix unstable (one layout dominates) but scout A is consistently least exploitable |
+| 3 Belief caller | Next | Use `approach-range` with five attackers |
 | 4 CRN policy gradient | Not started | |
 | 5 Self-play / design | Not started | |

@@ -28,11 +28,20 @@ v1 layout-versus-call game exactly: value about 44%, but the balanced
 "Sites and spawn" layout nearly dominates, so the attacker's equilibrium
 mix is unstable across seed batches.
 
+Redesign (approved by the user, 2026-11-30): rotations count only attackers
+seen at a site entry or on a site, sightlines have a 10-unit range, and
+the probe uses five attackers. The `approach-range` rule set passed the
+Phase 1 gate on untouched seeds (observation gain +5.1 pp, layout-only gain
++8.8 pp) and the full simulation audit. Its matrix game makes layouts matter
+(cells 31% to 87%) and identifies scout A as the least exploitable call in
+both seed batches. Phase 3 (belief-state caller) is next, on
+`approach-range` with five attackers. `v1` remains the default everywhere.
+
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
 matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
 (3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
 tests dependency-free, and ask the user before installing packages.
-The suite now has 78 tests, all passing under both interpreters.
+The suite now has 80 tests, all passing under both interpreters.
 
 ```powershell
 py -B value_of_information.py --split eval --rounds 6000
@@ -166,7 +175,7 @@ interruption and plans to cross-check at the end.
 | [test_tactiq.py](test_tactiq.py) | Simulator and local training regression tests |
 | [value_of_information.py](value_of_information.py) | Calibrated blind, observation and layout-oracle first-call headroom (RL Phase 0 gate) |
 | [RL_PLAN.md](RL_PLAN.md) | RL roadmap, ranked ideas, acceptance metrics and status |
-| [rules.py](rules.py) | Named geometry-arena rule sets: `v1` (default, pinned by `test_rules.py`), `crossfire`, `rotations`, `v2` |
+| [rules.py](rules.py) | Named geometry-arena rule sets: `v1` (default, pinned by `test_rules.py`), `crossfire`, `rotations`, `v2`, `approach-rotations`, `approach-range` (recommended for RL), `v3` |
 | [matrix_game.py](matrix_game.py) | Layout-versus-call zero-sum game: RM+, fictitious play, double oracle, optional LP, exploitability |
 
 Run commands from the repository root in PowerShell. The dependency-free
@@ -353,5 +362,5 @@ distinguish the tracked baseline from subsequent local experiments.
 and pushed: the simulation audit, playtest flow and report, the RL plan,
 the value-of-information probe, the rule sets and the matrix game. The
 user authorized periodic commits and pushes for the RL work stream.
-The suite passed 65 tests at the simulation handoff and has 78 now, with
+The suite passed 65 tests at the simulation handoff and has 80 now, with
 `py -B -m unittest -q`.
