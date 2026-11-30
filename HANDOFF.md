@@ -21,12 +21,18 @@ caller. The user approved the v2 defaults; `rules.py` implements them as
 named arena rule sets (`v1` unchanged and pinned by `test_rules.py`). The
 first v2 gate run failed: attacker win rates fell to 11 to 16% and layout
 value stayed near 1 pp. See the Phase 1 results log in RL_PLAN.md.
+A follow-up showed rotations fire in about 95% of rounds regardless of the
+call (vision is unlimited), so fakes cannot work; tuning stopped and a
+trigger redesign awaits the user. `matrix_game.py` (Phase 2) solves the
+v1 layout-versus-call game exactly: value about 44%, but the balanced
+"Sites and spawn" layout nearly dominates, so the attacker's equilibrium
+mix is unstable across seed batches.
 
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
 matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
 (3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
 tests dependency-free, and ask the user before installing packages.
-The suite now has 75 tests, all passing under both interpreters.
+The suite now has 78 tests, all passing under both interpreters.
 
 ```powershell
 py -B value_of_information.py --split eval --rounds 6000
@@ -160,6 +166,8 @@ interruption and plans to cross-check at the end.
 | [test_tactiq.py](test_tactiq.py) | Simulator and local training regression tests |
 | [value_of_information.py](value_of_information.py) | Calibrated blind, observation and layout-oracle first-call headroom (RL Phase 0 gate) |
 | [RL_PLAN.md](RL_PLAN.md) | RL roadmap, ranked ideas, acceptance metrics and status |
+| [rules.py](rules.py) | Named geometry-arena rule sets: `v1` (default, pinned by `test_rules.py`), `crossfire`, `rotations`, `v2` |
+| [matrix_game.py](matrix_game.py) | Layout-versus-call zero-sum game: RM+, fictitious play, double oracle, optional LP, exploitability |
 
 Run commands from the repository root in PowerShell. The dependency-free
 path uses the installed Python launcher. The optional library installation

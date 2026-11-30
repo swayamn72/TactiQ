@@ -267,6 +267,48 @@ py -B matrix_game.py --rules v2 --layouts broad --rounds 2000 --json
 & C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --solver lp --plot
 ```
 
+### Phase 2 results log
+
+**2026-11-30, v1 layout-versus-call game.** `matrix_game.py` builds the
+10 broad layouts x 5 review calls matrix from a fixed public start (five
+attackers at Mid, 22 ticks, sightings six ticks old) with common seeds in
+every cell. A test checks that the attacker observation is identical across
+all ten layouts, so the game is a genuine simultaneous-move zero-sum game.
+It solves the game with RM+, fictitious play and a double-oracle (PSRO with
+exact best responses) loop in pure Python, plus scipy's LP when available.
+Each cell has 2,000 seeds (SE about 1.1 pp).
+
+```powershell
+& C:\Users\swaya\anaconda3\python.exe -B matrix_game.py --rounds 2000 --seed 102000000 --replicate-seed 103000000 --json matrix-game-v1.json --plot matrix-game-v1.png
+py -B matrix_game.py --rounds 300   # quick pure-Python run, no LP or chart
+```
+
+| Seed batch | Game value | LP value | Attacker equilibrium | Defender equilibrium |
+|---|---:|---:|---|---|
+| 102,000,000 | 43.3% | 43.35% | scout A 100% | Sites and spawn 100% |
+| 103,000,000 | 44.2% | 44.16% | hold 61%, commit B 24%, commit A 16% | Sites and spawn 50%, A and East 31%, B and courtyard 19% |
+
+- Solvers: RM+, fictitious play, double oracle and LP agree on the value to
+  within 0.1 pp. RM+ reaches exploitability below 0.01% within 400
+  iterations; fictitious play needs about 20,000 for 0.03%. Double oracle
+  terminates after adding 3 to 6 layouts and 3 to 4 calls. Acceptance met.
+- Stability: **not met for strategies.** The value replicates (43.3% vs
+  44.2%), but the attacker's equilibrium mix changes completely between
+  batches. The batch-1 mix guarantees 42.5% on batch 2, 1.7 pp below
+  batch 2's value.
+- Why: the balanced "Sites and spawn" layout is the defender's best or
+  near-best row against every call, and against it all five calls fall
+  within about 3 pp. The game is nearly degenerate, the matrix version of
+  the Phase 0 finding. The pure-call exploitability column is the useful
+  coaching number: committing A or B blindly gives up 5 to 9 pp to a
+  best-responding defender; hold and scouts give up 0 to 4 pp.
+- `matrix-game-v1.json` holds both matrices, standard errors, curves and the
+  double-oracle history; `matrix-game-v1.png` plots the exploitability curves.
+
+Next for Phase 2: rerun once Phase 1 has a rule set where layouts matter,
+and expand attacker strategies to small policies (scout then read) so the
+equilibrium is less flat. The machinery is ready.
+
 ### Phase 3: belief-state caller
 
 Goal: show the value of reasoning about hidden defenders.
@@ -354,7 +396,7 @@ environment steps, or the write-up explains why not.
 |---|---|---|
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
 | 1 Environment v2 | Paused | Rule sets built; gate failed twice; rotation trigger redesign awaits the user, see Phase 1 results log |
-| 2 Matrix game | Not started | Can prototype on v1 for plumbing |
+| 2 Matrix game | Machinery done on v1 | Solvers agree with LP; v1 game nearly degenerate, strategies unstable across seed batches; see Phase 2 results log |
 | 3 Belief caller | Not started | |
 | 4 CRN policy gradient | Not started | |
 | 5 Self-play / design | Not started | |

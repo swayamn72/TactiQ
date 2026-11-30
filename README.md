@@ -63,7 +63,14 @@ in the current simulator with:
 
 ```powershell
 py -B value_of_information.py --split train --rounds 20000
+py -B value_of_information.py --split train --rounds 8000 --rules rotations --attackers 5 --fakes
+py -B matrix_game.py --rounds 300
 ```
+
+`rules.py` holds named rule sets for the geometry arena. `v1` is the
+default and reproduces every earlier result. `matrix_game.py` treats the
+defender's hidden layout and the attacker's first call as a zero-sum game,
+solves it, and reports how exploitable each pure call is.
 
 ### Run a local playtest
 
