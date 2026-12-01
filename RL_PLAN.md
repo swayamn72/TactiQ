@@ -517,6 +517,31 @@ compared on sample efficiency against the table and QMDP; then a belief
 over richer layout families (or an "other" component) to handle unseen
 layouts.
 
+### Phase 3 PPO pre-registration (2026-12-01, before any PPO run)
+
+Task: the follow-up decision (commit A or B) after each review opener, on
+`approach-range` with five attackers. `followup_learning.py` trains a
+linear-logit PPO policy with a linear critic from bandit feedback: it sees
+only the outcome of the site it chose. Two feature sets:
+- plain: opener one-hot plus the existing `site_features` observation encoding;
+- belief: plain plus the posterior expected number of defenders in each zone
+  from `belief.py`.
+
+Training decisions come from seeds 122,000,000 (20,000 starts), evaluation
+from untouched seeds 123,000,000 (20,000 starts), greedy actions at
+evaluation. Budgets 300, 1,000, 3,000, 10,000 and 30,000 training episodes;
+five training seeds per budget and feature set. References at the same
+budget: the scripted follow-up, the observation table and QMDP (both fit
+with full information, i.e. both outcomes per sampled decision, so they are
+upper references, not equal-feedback baselines).
+
+Success criteria, fixed now:
+1. Belief PPO beats the scripted follow-up by more than 2 paired SEs at
+   30,000 episodes (mean over training seeds).
+2. Belief PPO beats plain PPO at 3,000 episodes or fewer by more than
+   2 SEs of the across-seed mean difference.
+Either result is reported, including failure.
+
 ### Phase 4: common-random-numbers policy gradient
 
 Goal: a self-contained algorithmic contribution that uses the simulator's
