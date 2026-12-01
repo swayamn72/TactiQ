@@ -48,8 +48,10 @@ Belief PPO (`followup_learning.py`) then passed both pre-registered
 criteria: +4.2 pp over the scripted follow-up at 30,000 episodes and
 +4.6 pp over PPO without belief features at 1,000 episodes. It is the
 first learned caller to clearly beat a script. Phase 4 (`crn_learning.py`,
-common-random-numbers advantage at equal playouts) is pre-registered and
-its definitive run is in progress. Commits no longer carry an AI co-author
+common-random-numbers advantage at equal playouts) gave no advantage on
+this one-step decision: the learned critic is already a good baseline and
+the second playout costs as much as it saves. A multi-step version is the
+open part of Phase 4. Commits no longer carry an AI co-author
 trailer, at the user's request.
 
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,

@@ -617,6 +617,40 @@ or reaches the critic's 30,000-playout win rate (within 0.5 pp) with at
 most half the playouts. Otherwise the write-up explains why not. The smoke
 runs leaned towards no advantage for this one-step decision.
 
+### Phase 4 results (2026-12-02, no advantage at equal cost)
+
+Definitive run as pre-registered: training decisions from seeds
+126,000,000, evaluation on untouched seeds 127,000,000 (about 59,000
+decisions), belief features, five training seeds (`crn-ppo-approach-range.json`).
+Scripted follow-up: 35.3%.
+
+| Playouts | Critic PPO | CRN PPO (equal playouts) | CRN - critic (SE) | CRN, equal episodes (2x playouts) |
+|---:|---:|---:|---:|---:|
+| 300 | 34.4% | 31.7% | -2.7 (1.0) | 35.2% |
+| 1,000 | 35.1% | 36.7% | +1.6 (1.4) | 37.3% |
+| 3,000 | 39.3% | 38.2% | -1.1 (0.8) | 39.5% |
+| 10,000 | 39.5% | 39.2% | -0.3 (0.2) | 39.6% |
+| 30,000 | 39.6% | 39.7% | +0.0 (0.1) | 39.7% |
+
+- First clause failed: CRN never beats the critic by more than 2 SEs at
+  3,000 playouts or fewer; at 300 it is worse.
+- Second clause technically met (CRN reaches 39.2% at 10,000 playouts,
+  within 0.5 pp of the critic's 39.6% plateau) but uninformative, because
+  the critic itself reaches 39.5% at 10,000. Recorded as no advantage.
+- Per episode, CRN helps a little (the equal-episodes arm is at or above the
+  critic at every budget), but the second playout costs as much as it saves.
+- Why: this is a one-step decision with a binary outcome. A linear critic
+  learns a good baseline within a few hundred episodes, and when both sites
+  give the same result (most decisions) the CRN advantage is zero, so those
+  episodes carry no signal. CRN should matter more in multi-step control,
+  where luck accumulates over many ticks and a critic is harder to learn;
+  that version (branching mid-round in the full sequential caller) is the
+  open part of Phase 4.
+
+```powershell
+py -B crn_learning.py --cache <dir> --json crn-ppo-approach-range.json
+```
+
 ### Phase 5: two-sided self-play (choose 5 or 6 after Phase 3)
 
 - **5. Extensive-form self-play.** Train a defender policy (initial layout
@@ -664,5 +698,5 @@ runs leaned towards no advantage for this one-step decision.
 | 1 Environment v2 | Done (approach-range) | v2 failed; redesign `approach-range` with five attackers passed on untouched seeds (+5.1 / +8.8 pp) and the audit |
 | 2 Matrix game | Done on v1 and approach-range | Solvers agree with LP; mix unstable (one layout dominates) but scout A is consistently least exploitable |
 | 3 Belief caller | Mostly done | QMDP +2.6 to +3.5 pp; belief PPO +4.2 pp over script and +4.6 pp over plain PPO at 1,000 episodes; open: POMCP, unseen layouts |
-| 4 CRN policy gradient | Running | `crn_learning.py` built and pre-registered; definitive run on seeds 126M/127M |
+| 4 CRN policy gradient | One-step version done (negative) | No advantage at equal playouts on the follow-up decision; multi-step version open |
 | 5 Self-play / design | Not started | |
