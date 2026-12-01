@@ -1,71 +1,120 @@
 # TactiQ project handoff
 
-## Latest: RL direction (2026-11-30)
+Last updated 2026-12-02 (commit after 523e501). Read this section first; the
+sections after "History" are the earlier record, kept for context.
 
-The user wants TactiQ to become a substantial RL project. The working plan,
-ranked ideas, phase acceptance metrics and a status table are in
-[RL_PLAN.md](RL_PLAN.md). Read it before starting RL work and update its
-status table when a phase changes.
+## Start here
 
-Key finding: `value_of_information.py` fits tabular first-call policies on
-calibration seeds and scores them on separate seeds. On the geometry broad
-curriculum, perfect knowledge of the hidden layout is worth roughly 2 to
-3.5 pp out of sample (an in-sample upper bound of about 9 pp), while
-per-seed hindsight wins about 50%. Encounter randomness dominates the first
-call, which explains why the geometry PPO and first-call fit tied the
-shortest-route script. The earlier strong-scouting result shows sequential
-information can matter more in other setups. The proposed next step is
-environment v2 (numbers-aware contests and reactive defenders) gated by
-that probe, then an exact matrix-game Nash baseline and a belief-state
-caller. The user approved the v2 defaults; `rules.py` implements them as
-named arena rule sets (`v1` unchanged and pinned by `test_rules.py`). The
-first v2 gate run failed: attacker win rates fell to 11 to 16% and layout
-value stayed near 1 pp. See the Phase 1 results log in RL_PLAN.md.
-A follow-up showed rotations fire in about 95% of rounds regardless of the
-call, likely because vision is unlimited, so fakes cannot work; tuning stopped and a
-trigger redesign awaits the user. `matrix_game.py` (Phase 2) solves the
-v1 layout-versus-call game exactly: value about 44%, but the balanced
-"Sites and spawn" layout nearly dominates, so the attacker's equilibrium
-mix is unstable across seed batches.
+### What TactiQ is
 
-Redesign (approved by the user, 2026-11-30): rotations count only attackers
-seen at a site entry or on a site, sightlines have a 10-unit range, and
-the probe uses five attackers. The `approach-range` rule set passed the
-Phase 1 gate on untouched seeds (observation gain +5.1 pp, layout-only gain
-+8.8 pp) and the full simulation audit. Its matrix game makes layouts matter
-(cells 31% to 87%) and identifies scout A as the least exploitable call in
-both seed batches. Phase 3 (belief-state caller) is next, on
-`approach-range` with five attackers. `v1` remains the default everywhere.
+TactiQ is a VALORANT post-match decision-coaching project that has grown
+into a reinforcement-learning and game-theory testbed. A seeded 5v5
+simulator on an original Ascent-inspired map lets every round be replayed
+under alternative calls with identical luck (common random numbers). On top
+of it sit a coaching tool (round review, blind practice mode, playtest
+recording) and a sequence of RL experiments for the attacking in-game
+leader's calls under hidden information.
 
-Phase 3 (2026-12-01): belief only helps after the first call, so the
-headroom was measured at the follow-up decision (`followup_headroom.py`;
-gate passed, +2.4 to +4.4 pp for a layout oracle over the scripted
-follow-up). `belief.py` tracks a posterior over the 10 layouts with
-contact-free shadow rounds; a QMDP follow-up beats the script by 2.6 to
-3.5 pp on untouched seeds, matches an observation table fit on 20,000
-starts while needing only 300, and loses to the script on unseen layouts.
-Belief PPO (`followup_learning.py`) then passed both pre-registered
-criteria: +4.2 pp over the scripted follow-up at 30,000 episodes and
-+4.6 pp over PPO without belief features at 1,000 episodes. It is the
-first learned caller to clearly beat a script. Phase 4 (`crn_learning.py`,
-common-random-numbers advantage at equal playouts) gave no advantage on
-this one-step decision: the learned critic is already a good baseline and
-the second playout costs as much as it saves. A multi-step version is the
-open part of Phase 4. Commits no longer carry an AI co-author
-trailer, at the user's request.
+The user started the project and drives product and simulation decisions.
+AI assistants (Codex, then Claude) are coding collaborators.
 
-Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
-matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
-(3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
-tests dependency-free, and ask the user before installing packages.
-The suite now has 86 tests, all passing under both interpreters.
+### Rules for any agent working here
+
+- **Read [AGENTS.md](AGENTS.md)** for working conventions (it is short).
+- The user decides simulation and product design (rules, parameters,
+  defaults). Propose with a recommended default, then wait for approval.
+- Commits and pushes to `origin/main` are authorized for the RL work
+  stream. **Never add a `Co-Authored-By` or other AI attribution line** to
+  commits or PRs (user request, 2026-12-01). Older commits up to 4d5ec64
+  carry one; leave history alone unless the user asks.
+- Pre-register every experiment's success criteria in `RL_PLAN.md` and
+  commit that before the definitive run. Tune only on tuning seeds; run the
+  definitive evaluation once on untouched seeds (see the seed ledger in
+  AGENTS.md). Record failures as carefully as successes.
+- Keep the simulator, tests and learners dependency-free (standard
+  library; numpy optional). Ask before installing anything.
+- `v1` rules stay the default everywhere so historical numbers reproduce;
+  `test_rules.py` pins its outcomes. New RL work uses `approach-range`
+  with five attackers.
+- `INTERVIEW_BRIEF.md` may exist locally; the user keeps it out of git.
+  Update it when results change, but do not commit it.
+
+### Status at a glance (weights from RL_PLAN.md section 7)
+
+About **53% of the RL roadmap** is complete, and about **82% of the core
+scope** (phases 0 to 4).
+
+| Phase | Status | Headline result | Main files |
+|---|---|---|---|
+| Simulator + coaching MVP | Done (before RL work) | 1,800-round audit passes; practice and playtest flows work | `tactiq.py`, `arena.py`, `round_review.py`, `simulation_audit.py` |
+| 0 Headroom probe | Done | On v1, knowing the hidden layout is worth only 2 to 3.5 pp; per-seed hindsight about 50%; the environment was the bottleneck | `value_of_information.py` |
+| 1 Better simulator | Done (85%) | v2 failed; `approach-range` (rotate only on attackers seen at an entry or site, 10-unit sight range, 5 attackers) passed on untouched seeds: +5.1 pp observation gain, +8.8 pp layout-only gain. Fakes still lose | `rules.py` |
+| 2 Exact game theory | Done (80%) | Layout-vs-call zero-sum game; RM+, fictitious play, double oracle and LP agree to 0.1 pp. Mix unstable across seed batches, but scout A is consistently least exploitable (0 to 2 pp vs 8 to 11) | `matrix_game.py` |
+| 3 Hidden-defender reasoning | Done (85%) | Belief filter puts 75% (hold) to 94% (scout) on the true layout; QMDP +2.6 to +3.5 pp over the scripted follow-up; belief PPO 39.9% vs script 35.7% (+4.2) and +4.6 pp over plain PPO at 1,000 episodes. Loses to script on unseen layouts | `belief.py`, `followup_headroom.py`, `followup_learning.py` |
+| 4 Same-seed (CRN) training signal | One-step version done (70%), negative | No advantage over a learned critic at equal playouts; the second playout costs as much as it saves. Multi-step version open | `crn_learning.py` |
+| 5 Two-sided learning | Not started | | |
+| 6 Coaching integration | Not started, **proposed next** | | |
+
+Full tables, commands and seed ranges for every number are in the
+results logs in [RL_PLAN.md](RL_PLAN.md).
+
+### Recommended next task: Phase 6, coaching integration (proposed, confirm with the user)
+
+Show the research inside practice mode (`practice_view.py`,
+`round_review.py`, `review_scenario.py`). After the player commits a call:
+1. **Exploitability of the call.** For the scenario's public start, build
+   the layout-vs-call matrix (`matrix_game.payoff_matrix`/`solve`, small
+   `--rounds` for speed or cached) and show how far a best-responding
+   defender pushes the chosen call below the game value, with the most
+   robust call.
+2. **Belief panel.** Run `belief.LayoutBelief` along the replay and show
+   the top layouts with probabilities, updating as sightings arrive.
+   Practice scenarios use the `review_scenario` layout pools, not
+   `BROAD_LAYOUTS`; either build the belief over the scenario's
+   `hypotheses()` or document the mismatch.
+3. **Learned call.** Show the belief-PPO follow-up choice (train once with
+   `followup_learning.train` on cached decisions and save weights to JSON)
+   beside the player's choice and the script.
+Keep hidden information out of anything shown before the player commits,
+and extend `test_practice.py` to check that. Practice mode currently uses
+the default `v1` arena; switching it to `approach-range` is a design
+decision for the user.
+
+Other open items, in suggested order: cheaper fakes (one player showing at
+an entry); richer attacker strategies and balanced layouts in the matrix
+game; POMCP with the simulator as a model; a belief with an "unknown
+layout" component for unseen layouts; multi-step CRN in a sequential
+caller; Phase 5 two-sided learning (PSRO or PAIRED-style layout generator).
+
+### Repository map
+
+| Area | Files |
+|---|---|
+| Simulator core | `tactiq.py` (round engine, calls, observations), `arena.py` (3D positions, contests, sight range), `graybox.py` (ray and smoke geometry), `rules.py` (named rule sets), `scenarios.py`, `map_curriculum.py` (layout pools, episode builders, `site_features`) |
+| Coaching product | `round_review.py` (review, practice, playtest CLI), `review_scenario.py` (JSON scenarios, layout priors), `practice_view.py`, `review_view.py`, `arena_view.py`, `graybox_view.py` (Tk viewers), `playtest.py`, `playtest_summary.py`, `examples/*.json` |
+| Verification | `simulation_audit.py` (`--rules` supported), `simulation-audit.json`, `SIMULATION_REPORT.md`, `test_*.py` (86 tests) |
+| Early RL (pre-2026-11-30) | `train_local.py` (pure-Python PPO), `train.py` (optional SB3), `training_cases.py`, `wait_diagnostic.py`, `wait_cases.py`, `diagnostic_curriculum.py`, `scouting_sweep.py`, `generalization.py`, `probe_benchmark.py`, `probe_costs.py`, `first_call_fit.py`, `tactiq-*-ppo.json` and `tactiq-first-call.json` checkpoints |
+| RL roadmap | `value_of_information.py` (phases 0 and 1), `matrix_game.py` (2), `followup_headroom.py`, `belief.py`, `followup_learning.py` (3), `crn_learning.py` (4) |
+| Result files | `matrix-game-v1.{json,png}`, `matrix-game-approach-range.{json,png}`, `followup-headroom-approach-range.json`, `followup-belief-approach-range.json`, `followup-belief-heldout.json`, `followup-ppo-approach-range.json`, `crn-ppo-approach-range.json` |
+| Docs | `HANDOFF.md` (this), `RL_PLAN.md` (plan, pre-registrations, results logs), `README.md` (commands), `SIMULATION_REPORT.md` (MVP acceptance, point in time), `AGENTS.md` / `CLAUDE.md` (agent conventions) |
+
+### How to run
 
 ```powershell
-py -B value_of_information.py --split eval --rounds 6000
-py -B value_of_information.py --split train --rounds 20000
+py -B -m unittest -q                      # 86 tests, about 3 s
+py -B value_of_information.py --split train --rounds 8000 --rules approach-range --attackers 5
+py -B matrix_game.py --rules approach-range --rounds 300
+py -B followup_headroom.py --rounds 2000 --belief
+py -B followup_learning.py --train-rounds 3000 --eval-rounds 3000 --train-seed 130000000 --eval-seed 131000000 --cache tmp-cache
+py -B crn_learning.py --train-rounds 3000 --eval-rounds 3000 --train-seed 130000000 --eval-seed 131000000 --cache tmp-cache
+py round_review.py --practice --rounds 100   # Tk window
 ```
 
-## Current direction
+`py` is Python 3.14.0 with numpy only. `C:\Users\swaya\anaconda3\python.exe`
+adds scipy (LP check in `matrix_game.py`) and matplotlib (`--plot`). The
+cached decision files written by `--cache` are large; keep them out of git.
+
+## History: simulation MVP and early RL (before 2026-11-30)
 
 The simulation MVP passed its software acceptance audit. See
 [SIMULATION_REPORT.md](SIMULATION_REPORT.md) for the 1,800 full rounds,
@@ -379,9 +428,8 @@ earlier push attempt from the agent was blocked by restrictions on `.git`
 writes and the network proxy. The user completed the initial Git setup from
 PowerShell. Run `git status --short --branch` before any commit or push to
 distinguish the tracked baseline from subsequent local experiments.
-`main` tracks `origin/main`. As of 2026-11-30 everything is committed
-and pushed: the simulation audit, playtest flow and report, the RL plan,
-the value-of-information probe, the rule sets and the matrix game. The
-user authorized periodic commits and pushes for the RL work stream.
+`main` tracks `origin/main`. As of 2026-12-02 everything except the local
+`INTERVIEW_BRIEF.md` is committed and pushed. The user authorized periodic
+commits and pushes for the RL work stream, without AI co-author lines.
 The suite passed 65 tests at the simulation handoff and has 86 now, with
 `py -B -m unittest -q`.

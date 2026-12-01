@@ -55,31 +55,35 @@ acceptance checks, sensitivity sweep, and remaining model limits.
 
 ## Reinforcement learning roadmap
 
-The [RL plan](RL_PLAN.md) explains why learned callers have only tied the
-scripts so far and lays out the next phases: richer defender dynamics, an
-exact matrix-game equilibrium with exploitability curves, a belief-state
-caller, and a seed-matched policy gradient. Measure the decision headroom
-in the current simulator with:
+The [RL plan](RL_PLAN.md) holds the roadmap, every pre-registration and
+every results log; [HANDOFF.md](HANDOFF.md) has the current status. In
+short: a headroom probe showed the original rules gave decisions little
+value; the `approach-range` rule set fixed that; the layout-versus-call
+game is solved exactly; a belief filter over hidden defender layouts lets
+PPO beat the scripted follow-up by about 4 points; and a common-random-numbers
+advantage gave no gain at equal cost on that one-step decision.
 
 ```powershell
-py -B value_of_information.py --split train --rounds 20000
-py -B value_of_information.py --split train --rounds 8000 --rules rotations --attackers 5 --fakes
-py -B matrix_game.py --rounds 300
-py -B value_of_information.py --split train --rounds 8000 --rules approach-range --attackers 5
+py -B value_of_information.py --split train --rounds 8000 --rules approach-range --attackers 5 --fakes
 py -B simulation_audit.py --rules approach-range --rounds 50 --full-rounds 50
+py -B matrix_game.py --rules approach-range --rounds 300
 py -B followup_headroom.py --rounds 2000 --belief
+py -B followup_learning.py --train-rounds 3000 --eval-rounds 3000 --train-seed 130000000 --eval-seed 131000000 --cache tmp-cache
+py -B crn_learning.py --train-rounds 3000 --eval-rounds 3000 --train-seed 130000000 --eval-seed 131000000 --cache tmp-cache
 ```
 
-`followup_headroom.py` measures the follow-up decision after holding or
-scouting, and with `--belief` scores a caller that reasons over the
-posterior of hidden defender layouts (`belief.py`).
-
-`rules.py` holds named rule sets for the geometry arena. `v1` is the
-default and reproduces every earlier result. `approach-range` (defenders
-rotate on attackers seen near a site, 10-unit sight range) is the
-recommended set for new RL work. `matrix_game.py` treats the
-defender's hidden layout and the attacker's first call as a zero-sum game,
-solves it, and reports how exploitable each pure call is.
+- `rules.py`: named rule sets. `v1` is the default and reproduces every
+  earlier result; `approach-range` (defenders rotate on attackers seen near
+  a site, 10-unit sight range) is used for new RL work, with five attackers.
+- `value_of_information.py`: blind, observation and layout-oracle first-call
+  callers fit on calibration seeds and scored on separate seeds.
+- `matrix_game.py`: layout-versus-call zero-sum game solved by RM+,
+  fictitious play, double oracle and (with scipy) LP, with exploitability.
+- `followup_headroom.py` and `belief.py`: the follow-up decision after
+  holding or scouting, and a posterior over hidden layouts with a QMDP caller.
+- `followup_learning.py`: bandit PPO for the follow-up with plain or belief
+  features. `crn_learning.py`: the same with a common-random-numbers advantage.
+- `--cache` directories hold large decision files; keep them out of git.
 
 ### Run a local playtest
 

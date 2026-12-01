@@ -6,6 +6,15 @@ working plan for turning TactiQ into a research-grade RL project. Read
 for the accepted simulator. Update the status table at the end of this file
 whenever a phase starts, finishes, or changes direction.
 
+**Current state (2026-12-02):** phases 0 to 3 are done or nearly done,
+phase 4's one-step version is done with a negative result, and phases 5
+and 6 have not started. The status table in section 7 has the summary and
+completion weights; each phase's pre-registration and results log follows
+its plan entry in section 5 (logs were appended in the order runs
+happened). Planned items that were not built: the defender action
+interface and `env.py` from Phase 1 (deep copies of `Round` serve as the
+branching mechanism instead).
+
 ## 1. Diagnosis: why PPO keeps tying the scripts
 
 The geometry PPO and first-call fit on the broad curriculum matched, never
@@ -118,9 +127,9 @@ Keep v1 dynamics as the default and gate every change behind a flag or a
 Goal: make the first call and mid-round reads matter, without making the
 game trivial.
 
-**Needs the user's approval first.** These are simulation design decisions
-(contest odds, rotation rules, defender interface), which the user drives.
-Confirm or adjust items 2 to 4 before building them.
+These are simulation design decisions, which the user drives. The user
+approved items 2 and 3 and, after v2 failed, the `approach-range` redesign
+(both 2026-11-30). Items 4 and 5 were not built.
 
 1. **`rules.py`** — a frozen `Rules` dataclass carried by `Round`
    (`Rules.v1()` reproduces today's numbers exactly; add a regression test
@@ -542,24 +551,6 @@ Success criteria, fixed now:
    2 SEs of the across-seed mean difference.
 Either result is reported, including failure.
 
-### Phase 4: common-random-numbers policy gradient
-
-Goal: a self-contained algorithmic contribution that uses the simulator's
-seeding.
-
-1. **`numpy_ppo.py`** — numpy MLP actor-critic (two hidden layers, Adam),
-   replacing the linear policy in `train_local.py`. Keep the linear version
-   for regression.
-2. **CRN advantage.** At sampled decision points, branch the round for every
-   legal action with the same seed and use the action's return minus the
-   mean branch return as the advantage (no critic needed at those points).
-   Mix with GAE elsewhere.
-3. **Experiment:** win rate versus environment steps (counting branch steps)
-   for GAE PPO, CRN PG and both, five training seeds each.
-
-Acceptance: CRN reaches the GAE plateau with at most half the counted
-environment steps, or the write-up explains why not.
-
 ### Phase 3 PPO results (2026-12-02, both criteria passed)
 
 Learning rate 0.2 was chosen on the tuning seeds (124,000,000 and
@@ -594,6 +585,24 @@ every sampled decision).
 ```powershell
 py -B followup_learning.py --cache <dir> --json followup-ppo-approach-range.json
 ```
+
+### Phase 4: common-random-numbers policy gradient
+
+Goal: a self-contained algorithmic contribution that uses the simulator's
+seeding.
+
+1. **`numpy_ppo.py`** — numpy MLP actor-critic (two hidden layers, Adam),
+   replacing the linear policy in `train_local.py`. Keep the linear version
+   for regression.
+2. **CRN advantage.** At sampled decision points, branch the round for every
+   legal action with the same seed and use the action's return minus the
+   mean branch return as the advantage (no critic needed at those points).
+   Mix with GAE elsewhere.
+3. **Experiment:** win rate versus environment steps (counting branch steps)
+   for GAE PPO, CRN PG and both, five training seeds each.
+
+Acceptance: CRN reaches the GAE plateau with at most half the counted
+environment steps, or the write-up explains why not.
 
 ### Phase 4 pre-registration (2026-12-01, before the definitive run)
 
@@ -692,6 +701,11 @@ py -B crn_learning.py --cache <dir> --json crn-ppo-approach-range.json
 
 ## 7. Status
 
+Completion weights used for the overall percentage: phases 0 to 6 count
+5, 15, 10, 20, 15, 25 and 10. At 2026-12-02 the roadmap is about 53%
+complete (0: 100%, 1: 85%, 2: 80%, 3: 85%, 4: 70%, 5: 0%, 6: 0%) and the
+core scope (phases 0 to 4) about 82%.
+
 | Phase | Status | Notes |
 |---|---|---|
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
@@ -700,3 +714,4 @@ py -B crn_learning.py --cache <dir> --json crn-ppo-approach-range.json
 | 3 Belief caller | Mostly done | QMDP +2.6 to +3.5 pp; belief PPO +4.2 pp over script and +4.6 pp over plain PPO at 1,000 episodes; open: POMCP, unseen layouts |
 | 4 CRN policy gradient | One-step version done (negative) | No advantage at equal playouts on the follow-up decision; multi-step version open |
 | 5 Self-play / design | Not started | |
+| 6 Coaching integration | Not started; proposed next | Exploitability, belief panel and learned call in practice mode; see HANDOFF |

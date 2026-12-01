@@ -2,3 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .rl-deps/
+INTERVIEW_BRIEF.md
+tmp-cache/
+followup-train.json
+followup-eval.json
