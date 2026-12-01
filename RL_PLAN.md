@@ -408,6 +408,37 @@ Goal: show the value of reasoning about hidden defenders.
 Acceptance: at least one learned caller beats the best scripted caller by
 a margin larger than twice its paired SE on a held-out layout suite.
 
+### Phase 3 pre-registration (2026-12-01, written before any Phase 3 run)
+
+Correction: the ~6 pp gap between the observation table and the layout
+oracle on `approach-range` was measured at the first call, where the
+attacker observation is identical across layouts (verified by
+`test_matrix_game.py`). A belief at that moment equals the prior, so that
+gap is not headroom for a belief caller. Belief can only help at a later
+decision, after holding or scouting has produced sightings.
+
+Step 1, headroom at the second decision (`followup_headroom.py`):
+- Rules `approach-range`, five attackers, training distribution.
+- Openers and decision points exactly as in `review()`: hold for one tick;
+  solo scout A or B until arrival, first report or scout loss.
+- At the decision point the round is deep-copied (including its random
+  state) and both commits are played, so the follow-ups share random numbers.
+- Callers: scripted `choose_from_sightings`, best fixed site per opener,
+  observation table at the decision point, and layout oracles (initial
+  layout, and observation plus layout). Calibration and evaluation seeds
+  are disjoint; final numbers come from one run on untouched seeds.
+- **Gate:** continue to the belief filter only if, for at least one opener,
+  the layout-only oracle beats the scripted follow-up by at least 2 pp with
+  the paired difference above 2 SE. Otherwise record that the scripted
+  heuristic already captures the available information.
+
+Step 2 (only if step 1 passes): exact consistency belief over the 10
+layouts from the observation history alone, using zone multisets (defender
+names leak layout order and must be ignored), plus a QMDP follow-up.
+Main result in-distribution on fresh seeds; held-out layouts reported
+separately as a misspecification test, since the belief cannot contain
+an unseen layout.
+
 ### Phase 4: common-random-numbers policy gradient
 
 Goal: a self-contained algorithmic contribution that uses the simulator's
