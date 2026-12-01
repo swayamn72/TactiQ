@@ -44,14 +44,19 @@ follow-up). `belief.py` tracks a posterior over the 10 layouts with
 contact-free shadow rounds; a QMDP follow-up beats the script by 2.6 to
 3.5 pp on untouched seeds, matches an observation table fit on 20,000
 starts while needing only 300, and loses to the script on unseen layouts.
-PPO with belief features is the next step. Commits no longer carry an AI
-co-author trailer, at the user's request.
+Belief PPO (`followup_learning.py`) then passed both pre-registered
+criteria: +4.2 pp over the scripted follow-up at 30,000 episodes and
++4.6 pp over PPO without belief features at 1,000 episodes. It is the
+first learned caller to clearly beat a script. Phase 4 (`crn_learning.py`,
+common-random-numbers advantage at equal playouts) is pre-registered and
+its definitive run is in progress. Commits no longer carry an AI co-author
+trailer, at the user's request.
 
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
 matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
 (3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
 tests dependency-free, and ask the user before installing packages.
-The suite now has 84 tests, all passing under both interpreters.
+The suite now has 86 tests, all passing under both interpreters.
 
 ```powershell
 py -B value_of_information.py --split eval --rounds 6000
@@ -187,6 +192,8 @@ interruption and plans to cross-check at the end.
 | [RL_PLAN.md](RL_PLAN.md) | RL roadmap, ranked ideas, acceptance metrics and status |
 | [rules.py](rules.py) | Named geometry-arena rule sets: `v1` (default, pinned by `test_rules.py`), `crossfire`, `rotations`, `v2`, `approach-rotations`, `approach-range` (recommended for RL), `v3` |
 | [followup_headroom.py](followup_headroom.py) | Second-decision headroom and belief QMDP follow-up on matched copies |
+| [followup_learning.py](followup_learning.py) | Bandit PPO for the follow-up decision with plain or belief features |
+| [crn_learning.py](crn_learning.py) | Phase 4: common-random-numbers advantage vs learned critic at equal playouts |
 | [belief.py](belief.py) | Layout posterior from attacker observations via contact-free shadow rounds |
 | [matrix_game.py](matrix_game.py) | Layout-versus-call zero-sum game: RM+, fictitious play, double oracle, optional LP, exploitability |
 
@@ -374,5 +381,5 @@ distinguish the tracked baseline from subsequent local experiments.
 and pushed: the simulation audit, playtest flow and report, the RL plan,
 the value-of-information probe, the rule sets and the matrix game. The
 user authorized periodic commits and pushes for the RL work stream.
-The suite passed 65 tests at the simulation handoff and has 84 now, with
+The suite passed 65 tests at the simulation handoff and has 86 now, with
 `py -B -m unittest -q`.

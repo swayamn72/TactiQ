@@ -560,6 +560,41 @@ seeding.
 Acceptance: CRN reaches the GAE plateau with at most half the counted
 environment steps, or the write-up explains why not.
 
+### Phase 3 PPO results (2026-12-02, both criteria passed)
+
+Learning rate 0.2 was chosen on the tuning seeds (124,000,000 and
+125,000,000, 3,000 starts each) before the definitive run; 0.05 learned the
+same plateau more slowly. Definitive run: training decisions from seeds
+122,000,000 (20,000 starts), evaluation on 59,308 decisions from untouched
+seeds 123,000,000; five training seeds per cell (`followup-ppo-approach-range.json`).
+
+| Episodes | Plain PPO | Belief PPO | Belief - plain (SE) | Belief vs script | Table* | QMDP* |
+|---:|---:|---:|---:|---:|---:|---:|
+| 300 | 32.4% | 33.4% | +1.0 (0.3) | -2.3 | 30.9% | 36.8% |
+| 1,000 | 34.8% | 39.4% | +4.6 (0.5) | +3.8 | 33.8% | 38.0% |
+| 3,000 | 34.8% | 39.2% | +4.5 (0.8) | +3.6 | 35.7% | 38.7% |
+| 10,000 | 36.4% | 39.6% | +3.2 (0.3) | +3.9 | 37.0% | 38.3% |
+| 30,000 | 38.1% | 39.9% | +1.8 (0.1) | +4.2 | 38.0% | 38.3% |
+
+Scripted follow-up: 35.7%. * Full-information references (both outcomes of
+every sampled decision).
+
+- Criterion 1 passed: belief PPO beats the scripted follow-up by 4.2 pp at
+  30,000 episodes (paired SE about 0.1 to 0.2 pp).
+- Criterion 2 passed: belief PPO beats plain PPO by 4.6 pp (SE 0.5) at
+  1,000 episodes and 4.5 pp (SE 0.8) at 3,000.
+- Belief PPO plateaus by 1,000 episodes; plain PPO is still 1.8 pp behind
+  at 30,000. From 1,000 episodes on, belief PPO also beats the QMDP rule and
+  the observation table even though they were fit with full information,
+  because its linear policy combines the belief with the clock and position
+  features.
+- First learned caller in the project to beat a scripted baseline by a
+  clear margin.
+
+```powershell
+py -B followup_learning.py --cache <dir> --json followup-ppo-approach-range.json
+```
+
 ### Phase 4 pre-registration (2026-12-01, before the definitive run)
 
 `crn_learning.py` compares two versions of the Phase 3 bandit PPO
@@ -628,6 +663,6 @@ runs leaned towards no advantage for this one-step decision.
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
 | 1 Environment v2 | Done (approach-range) | v2 failed; redesign `approach-range` with five attackers passed on untouched seeds (+5.1 / +8.8 pp) and the audit |
 | 2 Matrix game | Done on v1 and approach-range | Solvers agree with LP; mix unstable (one layout dominates) but scout A is consistently least exploitable |
-| 3 Belief caller | Belief + QMDP done; PPO next | +2.6 to +3.5 pp over script; equal to a 20k-start table but needs only 300 starts; loses to script on unseen layouts |
-| 4 CRN policy gradient | Not started | |
+| 3 Belief caller | Mostly done | QMDP +2.6 to +3.5 pp; belief PPO +4.2 pp over script and +4.6 pp over plain PPO at 1,000 episodes; open: POMCP, unseen layouts |
+| 4 CRN policy gradient | Running | `crn_learning.py` built and pre-registered; definitive run on seeds 126M/127M |
 | 5 Self-play / design | Not started | |
