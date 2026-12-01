@@ -67,7 +67,12 @@ py -B value_of_information.py --split train --rounds 8000 --rules rotations --at
 py -B matrix_game.py --rounds 300
 py -B value_of_information.py --split train --rounds 8000 --rules approach-range --attackers 5
 py -B simulation_audit.py --rules approach-range --rounds 50 --full-rounds 50
+py -B followup_headroom.py --rounds 2000 --belief
 ```
+
+`followup_headroom.py` measures the follow-up decision after holding or
+scouting, and with `--belief` scores a caller that reasons over the
+posterior of hidden defender layouts (`belief.py`).
 
 `rules.py` holds named rule sets for the geometry arena. `v1` is the
 default and reproduces every earlier result. `approach-range` (defenders

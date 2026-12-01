@@ -37,11 +37,21 @@ Phase 1 gate on untouched seeds (observation gain +5.1 pp, layout-only gain
 both seed batches. Phase 3 (belief-state caller) is next, on
 `approach-range` with five attackers. `v1` remains the default everywhere.
 
+Phase 3 (2026-12-01): belief only helps after the first call, so the
+headroom was measured at the follow-up decision (`followup_headroom.py`;
+gate passed, +2.4 to +4.4 pp for a layout oracle over the scripted
+follow-up). `belief.py` tracks a posterior over the 10 layouts with
+contact-free shadow rounds; a QMDP follow-up beats the script by 2.6 to
+3.5 pp on untouched seeds, matches an observation table fit on 20,000
+starts while needing only 300, and loses to the script on unseen layouts.
+PPO with belief features is the next step. Commits no longer carry an AI
+co-author trailer, at the user's request.
+
 Environment: `py` (Python 3.14.0) has numpy 2.3.3 but no scipy,
 matplotlib, gymnasium or torch. `C:\Users\swaya\anaconda3\python.exe`
 (3.14.6) adds scipy 1.18.1 and matplotlib 3.11.2. Keep the simulator and
 tests dependency-free, and ask the user before installing packages.
-The suite now has 80 tests, all passing under both interpreters.
+The suite now has 84 tests, all passing under both interpreters.
 
 ```powershell
 py -B value_of_information.py --split eval --rounds 6000
@@ -176,6 +186,8 @@ interruption and plans to cross-check at the end.
 | [value_of_information.py](value_of_information.py) | Calibrated blind, observation and layout-oracle first-call headroom (RL Phase 0 gate) |
 | [RL_PLAN.md](RL_PLAN.md) | RL roadmap, ranked ideas, acceptance metrics and status |
 | [rules.py](rules.py) | Named geometry-arena rule sets: `v1` (default, pinned by `test_rules.py`), `crossfire`, `rotations`, `v2`, `approach-rotations`, `approach-range` (recommended for RL), `v3` |
+| [followup_headroom.py](followup_headroom.py) | Second-decision headroom and belief QMDP follow-up on matched copies |
+| [belief.py](belief.py) | Layout posterior from attacker observations via contact-free shadow rounds |
 | [matrix_game.py](matrix_game.py) | Layout-versus-call zero-sum game: RM+, fictitious play, double oracle, optional LP, exploitability |
 
 Run commands from the repository root in PowerShell. The dependency-free
@@ -362,5 +374,5 @@ distinguish the tracked baseline from subsequent local experiments.
 and pushed: the simulation audit, playtest flow and report, the RL plan,
 the value-of-information probe, the rule sets and the matrix game. The
 user authorized periodic commits and pushes for the RL work stream.
-The suite passed 65 tests at the simulation handoff and has 80 now, with
+The suite passed 65 tests at the simulation handoff and has 84 now, with
 `py -B -m unittest -q`.

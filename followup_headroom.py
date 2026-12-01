@@ -173,10 +173,11 @@ def qmdp(decision: Decision, rates: dict[tuple, tuple[float, float]], fallback: 
 
 def measure(
     split: str, rounds: int, calibration_seed: int, evaluation_seed: int, options: Options,
-    with_belief: bool = False, calibration_split: str | None = None,
+    with_belief: bool = False, calibration_split: str | None = None, calibration_rounds: int | None = None,
 ) -> Report:
-    """`calibration_split` lets tables and Q values come from another layout pool (misspecification test)."""
-    calibration = collect(calibration_seed, rounds, calibration_split or split, options)
+    """`calibration_split` lets tables and Q values come from another layout pool (misspecification test).
+    `calibration_rounds` fits on fewer starts than are evaluated (data-efficiency comparison)."""
+    calibration = collect(calibration_seed, calibration_rounds or rounds, calibration_split or split, options)
     evaluation = collect(evaluation_seed, rounds, split, options, with_belief)
     tables = {name: fit(calibration, key) for name, key in KEYS.items()}
     rates = site_rates(calibration)
@@ -259,16 +260,17 @@ def main() -> None:
     parser.add_argument("--rules", choices=tuple(RULES), default="approach-range")
     parser.add_argument("--attackers", type=int, default=5, choices=range(1, 6))
     parser.add_argument("--calibration-split", choices=("train", "eval"), help="defaults to --split")
+    parser.add_argument("--calibration-rounds", type=int, help="calibration starts; defaults to --rounds")
     parser.add_argument("--belief", action="store_true", help="also score the QMDP belief follow-up")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("--rounds must be positive")
-    if abs(args.seed - args.calibration_seed) < args.rounds:
+    if abs(args.seed - args.calibration_seed) < max(args.rounds, args.calibration_rounds or 0):
         parser.error("calibration and evaluation seed ranges must not overlap")
     report = measure(
         args.split, args.rounds, args.calibration_seed, args.seed, Options(args.rules, args.attackers), args.belief,
-        args.calibration_split,
+        args.calibration_split, args.calibration_rounds,
     )
     if args.json:
         print(json.dumps(asdict(report), indent=2))

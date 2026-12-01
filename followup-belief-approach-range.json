@@ -1,0 +1,125 @@
+{
+  "rules": "approach-range",
+  "attackers": 5,
+  "split": "train",
+  "calibration_seed": 116000000,
+  "evaluation_seed": 117000000,
+  "rounds": 20000,
+  "openers": [
+    {
+      "opener": "hold",
+      "decisions": 20000,
+      "script": 0.3463,
+      "fixed": 0.3063,
+      "observed": 0.3677,
+      "layout": 0.3948,
+      "observed_layout": 0.4071,
+      "hindsight": 0.48325,
+      "script_vs_fixed": [
+        0.04,
+        0.003370544173928213
+      ],
+      "observed_vs_script": [
+        0.0214,
+        0.002430513807792191
+      ],
+      "layout_vs_script": [
+        0.0485,
+        0.002838624735592832
+      ],
+      "observed_layout_vs_script": [
+        0.0608,
+        0.002353814993208071
+      ],
+      "gate_passed": true,
+      "belief": 0.37265,
+      "belief_vs_script": [
+        0.02635,
+        0.0030080286379644628
+      ],
+      "belief_vs_observed": [
+        0.00495,
+        0.0023198154996028476
+      ],
+      "gap_closed": 0.5432989690721648,
+      "mass_on_truth": 0.7219904727654274
+    },
+    {
+      "opener": "scout-a",
+      "decisions": 19565,
+      "script": 0.36146179401993356,
+      "fixed": 0.31106567850753897,
+      "observed": 0.3940710452338359,
+      "layout": 0.39131101456682854,
+      "observed_layout": 0.39821109123434706,
+      "hindsight": 0.47866087400971125,
+      "script_vs_fixed": [
+        0.05039611551239458,
+        0.002574141196076317
+      ],
+      "observed_vs_script": [
+        0.032609251213902374,
+        0.002073194158941226
+      ],
+      "layout_vs_script": [
+        0.029849220546894966,
+        0.0025374743116102086
+      ],
+      "observed_layout_vs_script": [
+        0.036749297214413494,
+        0.0021856866697334545
+      ],
+      "gate_passed": true,
+      "belief": 0.3931510350115001,
+      "belief_vs_script": [
+        0.03168924099156657,
+        0.0025342726684728385
+      ],
+      "belief_vs_observed": [
+        -0.0009200102223358037,
+        0.0018863277786426292
+      ],
+      "gap_closed": 1.0616438356164373,
+      "mass_on_truth": 0.9208456801841715
+    },
+    {
+      "opener": "scout-b",
+      "decisions": 19704,
+      "script": 0.3521619975639464,
+      "fixed": 0.3095818107998376,
+      "observed": 0.39484368656110436,
+      "layout": 0.3918493706861551,
+      "observed_layout": 0.4008830694275274,
+      "hindsight": 0.4775680064961429,
+      "script_vs_fixed": [
+        0.04258018676410881,
+        0.0032597409337828537
+      ],
+      "observed_vs_script": [
+        0.042681688997157935,
+        0.0020883271249862094
+      ],
+      "layout_vs_script": [
+        0.039687373122208686,
+        0.0028115936415668195
+      ],
+      "observed_layout_vs_script": [
+        0.048721071863580996,
+        0.002203629289944528
+      ],
+      "gate_passed": true,
+      "belief": 0.3871295168493707,
+      "belief_vs_script": [
+        0.03496751928542428,
+        0.0027569850500663577
+      ],
+      "belief_vs_observed": [
+        -0.007714169711733658,
+        0.002238191073490494
+      ],
+      "gap_closed": 0.8810741687979539,
+      "mass_on_truth": 0.9375651253616286
+    }
+  ],
+  "calibration_split": "train"
+}

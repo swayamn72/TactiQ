@@ -439,6 +439,84 @@ Main result in-distribution on fresh seeds; held-out layouts reported
 separately as a misspecification test, since the belief cannot contain
 an unseen layout.
 
+### Phase 3 results log (2026-12-01)
+
+All runs: `approach-range`, five attackers, training distribution unless
+stated. Follow-up callers choose commit A or B at the opener's decision point;
+both commits are played from deep copies of the round, so they share random
+numbers. A test checks the copied scripted follow-up reproduces `review()`
+exactly (0 mismatches in 900 checks).
+
+**Step 1 gate (passed).** Calibration 112,000,000, evaluation 113,000,000,
+20,000 + 20,000 starts (`followup-headroom-approach-range.json`).
+
+| Opener | Script | Fixed site | Observation table | Layout oracle | Obs + layout | Layout vs script (SE) |
+|---|---:|---:|---:|---:|---:|---:|
+| hold | 34.1% | 30.4% | 36.2% | 38.5% | 39.9% | +4.4 (0.3) |
+| scout A | 37.0% | 31.4% | 40.0% | 39.4% | 40.3% | +2.4 (0.2) |
+| scout B | 35.6% | 31.0% | 39.6% | 38.8% | 40.5% | +3.2 (0.3) |
+
+**Step 2: belief filter and QMDP follow-up.** `belief.py` keeps one
+contact-free shadow round per candidate layout, built from the public start
+with every hidden field replaced, steps it with the attackers' calls and
+copies attacker eliminations from the observation. Likelihood per tick uses
+zone multisets only: 0.01 per observed defender zone the shadow does not
+predict, 0.1 per predicted visible defender not observed. A test checks that
+renaming defenders does not change the posterior. The QMDP follow-up picks
+the site maximizing the posterior-weighted calibration win rate per opener
+and layout.
+
+Belief quality on 600 fresh starts (seeds 114,000,000+): mean posterior on
+the true layout 0.75 after hold, 0.93 after scout A, 0.94 after scout B
+(prior 0.10); top-1 accuracy 77 to 96%; the true layout was never ruled out.
+
+Main result, untouched seeds (calibration 116,000,000, evaluation
+117,000,000, 20,000 + 20,000; `followup-belief-approach-range.json`):
+
+| Opener | Script | Observation table | Layout oracle | Belief QMDP | Belief vs script (SE) | Belief vs table (SE) | Gap closed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| hold | 34.6% | 36.8% | 39.5% | 37.3% | +2.6 (0.3) | +0.5 (0.2) | 54% |
+| scout A | 36.1% | 39.4% | 39.1% | 39.3% | +3.2 (0.3) | -0.1 (0.2) | 106% |
+| scout B | 35.2% | 39.5% | 39.2% | 38.7% | +3.5 (0.3) | -0.8 (0.2) | 88% |
+
+Data efficiency (calibration 120,000,000 with 300, 1,000 or 3,000 starts;
+evaluation 121,000,000, 20,000 starts):
+
+| Calibration starts | Belief vs table, per opener (SE 0.2 to 0.3) | Belief vs script |
+|---:|---|---|
+| 300 | +4.9 / +4.1 / +4.1 | +2.3 / +1.7 / +2.6 |
+| 1,000 | +3.2 / +3.5 / +2.7 | +2.8 / +2.4 / +3.5 |
+| 3,000 | +1.6 / +1.3 / +1.1 | +2.4 / +2.5 / +3.6 |
+| 20,000 | +0.5 / -0.1 / -0.8 | +2.6 / +3.2 / +3.5 |
+
+Held-out layouts (misspecification test, recorded as planned; tables, Q
+values and the belief use the 10 training layouts, evaluation uses the 3
+fresh layouts; calibration 118,000,000, evaluation 119,000,000, 6,000 + 6,000;
+`followup-belief-heldout.json`): every calibrated caller loses to the
+hand-written script (belief -2.9 / -1.9 / -1.2 pp, SE 0.4 to 0.5), but the
+belief beats the observation table by +0.9 / +1.7 / +2.8 pp (SE 0.3 to 0.5).
+
+Reading:
+- Reasoning about hidden defenders beats the scripted follow-up by 2.6 to
+  3.5 pp and closes 54 to 106% of the script-to-oracle gap in distribution.
+- The belief's advantage over a plain lookup table is data efficiency: it
+  reaches its full strength with 300 calibration starts, while the table
+  needs about 20,000 to match it. With unlimited data the table catches up.
+- With an unseen layout the belief is misspecified and the script is more
+  robust; the belief still degrades less than the table.
+
+```powershell
+py -B followup_headroom.py --rounds 20000 --calibration-seed 112000000 --seed 113000000
+py -B followup_headroom.py --rounds 20000 --calibration-seed 116000000 --seed 117000000 --belief
+py -B followup_headroom.py --rounds 20000 --calibration-rounds 300 --calibration-seed 120000000 --seed 121000000 --belief
+py -B followup_headroom.py --rounds 6000 --calibration-seed 118000000 --seed 119000000 --belief --split eval --calibration-split train
+```
+
+Next for Phase 3: PPO for the follow-up with and without belief features,
+compared on sample efficiency against the table and QMDP; then a belief
+over richer layout families (or an "other" component) to handle unseen
+layouts.
+
 ### Phase 4: common-random-numbers policy gradient
 
 Goal: a self-contained algorithmic contribution that uses the simulator's
@@ -503,6 +581,6 @@ environment steps, or the write-up explains why not.
 | 0 VoI gate | Done 2026-11-30 | v1 first-call layout value about 2 to 3.5 pp out of sample; see section 1 |
 | 1 Environment v2 | Done (approach-range) | v2 failed; redesign `approach-range` with five attackers passed on untouched seeds (+5.1 / +8.8 pp) and the audit |
 | 2 Matrix game | Done on v1 and approach-range | Solvers agree with LP; mix unstable (one layout dominates) but scout A is consistently least exploitable |
-| 3 Belief caller | Next | Use `approach-range` with five attackers |
+| 3 Belief caller | Belief + QMDP done; PPO next | +2.6 to +3.5 pp over script; equal to a 20k-start table but needs only 300 starts; loses to script on unseen layouts |
 | 4 CRN policy gradient | Not started | |
 | 5 Self-play / design | Not started | |

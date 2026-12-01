@@ -1,0 +1,91 @@
+{
+  "rules": "approach-range",
+  "attackers": 5,
+  "split": "train",
+  "calibration_seed": 112000000,
+  "evaluation_seed": 113000000,
+  "rounds": 20000,
+  "openers": [
+    {
+      "opener": "hold",
+      "decisions": 20000,
+      "script": 0.34135,
+      "fixed": 0.3036,
+      "observed": 0.36245,
+      "layout": 0.38505,
+      "observed_layout": 0.3987,
+      "hindsight": 0.4745,
+      "script_vs_fixed": [
+        0.03775,
+        0.0024013611144015987
+      ],
+      "observed_vs_script": [
+        0.0211,
+        0.002247886151389229
+      ],
+      "layout_vs_script": [
+        0.0437,
+        0.002671118163543534
+      ],
+      "observed_layout_vs_script": [
+        0.05735,
+        0.00239652582748488
+      ],
+      "gate_passed": true
+    },
+    {
+      "opener": "scout-a",
+      "decisions": 19583,
+      "script": 0.37021906755859674,
+      "fixed": 0.31445641627942605,
+      "observed": 0.3999387223612317,
+      "layout": 0.39375989378542614,
+      "observed_layout": 0.4027472808047797,
+      "hindsight": 0.4798039115559414,
+      "script_vs_fixed": [
+        0.05576265127917071,
+        0.002557946588753878
+      ],
+      "observed_vs_script": [
+        0.02971965480263494,
+        0.0020135184141425273
+      ],
+      "layout_vs_script": [
+        0.023540826226829393,
+        0.0022997554268606303
+      ],
+      "observed_layout_vs_script": [
+        0.032528213246182915,
+        0.002154646180497544
+      ],
+      "gate_passed": true
+    },
+    {
+      "opener": "scout-b",
+      "decisions": 19724,
+      "script": 0.3561143784222267,
+      "fixed": 0.309622794564997,
+      "observed": 0.3962178057189211,
+      "layout": 0.3881565605353884,
+      "observed_layout": 0.40468464814439264,
+      "hindsight": 0.4791117420401541,
+      "script_vs_fixed": [
+        0.04649158385722977,
+        0.0032600220676625383
+      ],
+      "observed_vs_script": [
+        0.04010342729669438,
+        0.0021326229453921164
+      ],
+      "layout_vs_script": [
+        0.03204218211316163,
+        0.002662523259698364
+      ],
+      "observed_layout_vs_script": [
+        0.04857026972216589,
+        0.0022546074230641875
+      ],
+      "gate_passed": true
+    }
+  ]
+}
