@@ -80,7 +80,10 @@ class Linear:
 def train(
     pool: list[tuple[list[float], tuple[bool, bool]]], episodes: int, seed: int,
     batch: int = 100, epochs: int = 4, lr: float = 0.05, clip: float = 0.2, entropy: float = 0.01,
+    crn: bool = False,
 ) -> Linear:
+    """Bandit PPO. With `crn`, each episode also plays the other site from the same seed and the
+    advantage is R(chosen) - mean(R(A), R(B)) (common random numbers), costing two playouts."""
     rng = Random(seed)
     size = len(pool[0][0])
     model = Linear([0.0] * size, [0.0] * size)
@@ -89,13 +92,18 @@ def train(
         n = min(batch, episodes - used)
         used += n
         rollout = []
+        same_seed = []
         for _ in range(n):
             x, wins = pool[rng.randrange(len(pool))]
             p = model.p_b(x)
             action = int(rng.random() < p)
             reward = float(wins[action])
             rollout.append((x, action, p if action else 1 - p, reward))
-        advantages = [reward - dot(model.critic, x) for x, _, _, reward in rollout]
+            same_seed.append(reward - (wins[0] + wins[1]) / 2)
+        if crn:
+            advantages = same_seed
+        else:
+            advantages = [reward - dot(model.critic, x) for x, _, _, reward in rollout]
         mean = sum(advantages) / n
         scale = sqrt(sum((a - mean) ** 2 for a in advantages) / n) or 1.0
         advantages = [(a - mean) / scale for a in advantages]

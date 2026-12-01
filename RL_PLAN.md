@@ -560,6 +560,28 @@ seeding.
 Acceptance: CRN reaches the GAE plateau with at most half the counted
 environment steps, or the write-up explains why not.
 
+### Phase 4 pre-registration (2026-12-01, before the definitive run)
+
+`crn_learning.py` compares two versions of the Phase 3 bandit PPO
+(`followup_learning.train`, belief features, learning rate 0.2) on the
+follow-up decision:
+- critic: one playout per episode, linear critic as the baseline;
+- CRN: each episode also plays the other site from the same seed, advantage
+  R(chosen) - mean(R(A), R(B)), no critic. Two playouts per episode.
+- CRN with equal episodes (twice the playouts), reported only to separate
+  variance reduction from its cost.
+
+Budgets 300, 1,000, 3,000, 10,000 and 30,000 simulated playouts; five
+training seeds; training decisions from seeds 126,000,000 (20,000 starts),
+evaluation on untouched seeds 127,000,000 (20,000 starts). Smoke runs used
+seeds 124,000,000 and 125,000,000 with 3,000 starts each.
+
+Success criterion, fixed now: at equal playouts, CRN beats the critic by
+more than 2 SEs (across training seeds) at some budget of 3,000 or fewer,
+or reaches the critic's 30,000-playout win rate (within 0.5 pp) with at
+most half the playouts. Otherwise the write-up explains why not. The smoke
+runs leaned towards no advantage for this one-step decision.
+
 ### Phase 5: two-sided self-play (choose 5 or 6 after Phase 3)
 
 - **5. Extensive-form self-play.** Train a defender policy (initial layout
